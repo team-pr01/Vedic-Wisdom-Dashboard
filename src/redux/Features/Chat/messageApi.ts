@@ -38,10 +38,18 @@ const messageApi = baseApi.injectEndpoints({
         }),
 
         editMessage: builder.mutation({
-            query: ({messageId, data, }) => ({
+            query: ({ messageId, data, }) => ({
                 url: `/message/edit/${messageId}`,
                 method: "PATCH",
                 body: data,
+                credentials: "include",
+            }),
+        }),
+
+        syncDeliveredMessages: builder.mutation({
+            query: () => ({
+                url: "/message/sync-delivered",
+                method: "POST",
                 credentials: "include",
             }),
         }),
@@ -53,5 +61,6 @@ export const {
     useReactToMessageMutation,
     useDeleteForMeMutation,
     useDeleteForEveryoneMutation,
-    useEditMessageMutation
+    useEditMessageMutation,
+    useSyncDeliveredMessagesMutation
 } = messageApi;

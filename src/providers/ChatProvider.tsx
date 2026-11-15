@@ -125,8 +125,33 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         return [...prev, message];
       });
 
+      if (message.sender !== currentUser?._id && message._id) {
+        socket.emit("messageDelivered", {
+          messageId: message._id,
+          userId: currentUser._id,
+        });
+      }
+
       // 2. Update the Inbox Sidebar
       refetchInbox();
+    });
+
+    // Listen for delivery receipts to update the UI
+    socket.on("messageDeliveredToUser", ({ messageId, userId }) => {
+      setMessages((prev) =>
+        prev.map((msg) => {
+          if (msg._id === messageId) {
+            return {
+              ...msg,
+              deliveredTo: [
+                ...(msg.deliveredTo || []),
+                { userId, deliveredAt: new Date() },
+              ],
+            };
+          }
+          return msg;
+        }),
+      );
     });
 
     socket.on("userTyping", ({ userId, userName, isTyping }) => {
@@ -267,7 +292,6 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
     // Listen for individual status changes
     socket.on("userStatusChanged", ({ userId, isOnline, lastActiveAt }) => {
-      // 1. Update selected chat if it's the person we are talking to
       if (selectedChat?.otherUserId === userId) {
         setSelectedChat((prev: any) => ({
           ...prev,
@@ -276,12 +300,10 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         }));
       }
 
-      // ✅ 2. Update the inbox sidebar by refetching the data from the backend
       refetchInbox();
     });
 
     return () => {
-      socket.off("getOnlineUsers");
       socket.off("userStatusChanged");
     };
   }, [socket, selectedChat, refetchInbox]);
@@ -339,13 +361,14 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     };
   }, [socket, selectedChat, refetchInbox]);
 
-
   useEffect(() => {
     if (!socket) return;
 
     socket.on("messageEdited", (updatedMessage) => {
       setMessages((prev) =>
-        prev.map((msg) => (msg._id === updatedMessage._id ? updatedMessage : msg))
+        prev.map((msg) =>
+          msg._id === updatedMessage._id ? updatedMessage : msg,
+        ),
       );
       refetchInbox(); // Update sidebar if it was the last message
     });

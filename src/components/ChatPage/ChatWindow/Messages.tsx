@@ -57,6 +57,7 @@ type TMessage = {
   isOptimistic?: boolean;
   replyTo: any;
   isEdited: boolean;
+  deliveredTo : any
 };
 
 type TSelectedChat = {
@@ -296,6 +297,11 @@ const Messages = ({
 
                 const showSenderInfo = selectedChat.isGroup && !isOwn;
 
+                const isDelivered = msg.deliveredTo?.some(
+                  (d: any) =>
+                    String(d.userId) === String(selectedChat.otherUserId),
+                );
+
                 const menuItems: TDropdownItem[] = [
                   {
                     id: `reply-${msg._id}`,
@@ -480,7 +486,7 @@ const Messages = ({
                         {!msg.isDeletedForEveryone && isOwn && (
                           <>
                             {msg.isOptimistic ? (
-                              // 1. Pending (Not saved in DB yet)
+                              // 1. Sending
                               <Clock size={12} className="text-neutral-400" />
                             ) : isRead ? (
                               // 2. Read (Blue ticks)
@@ -488,8 +494,14 @@ const Messages = ({
                                 size={14}
                                 className="text-orange-500"
                               />
+                            ) : isDelivered ? (
+                              // 3. Delivered (Double gray ticks)
+                              <CheckCheck
+                                size={14}
+                                className="text-neutral-400"
+                              />
                             ) : (
-                              // 3. Sent/Delivered (Single Gray tick)
+                              // 4. Sent to server, but receiver is offline (Single gray tick)
                               <Check size={14} className="text-neutral-400" />
                             )}
                           </>
