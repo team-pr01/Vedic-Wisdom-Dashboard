@@ -189,7 +189,7 @@ const ChatWindow = () => {
   ) => {
     e.preventDefault();
     
-    // ✅ Capture the current text
+    // Capture the current text
     const textToSend = newMessage.trim();
     if (!textToSend || !socket || !selectedChat) return;
 
@@ -200,7 +200,7 @@ const ChatWindow = () => {
       tempId: tempId,
       conversationId: selectedChat.conversationId,
       sender: currentUser,
-      text: textToSend, // ✅ Use the captured text
+      text: textToSend, // Use the captured text
       createdAt: new Date().toISOString(),
       readBy: [],
       isOptimistic: true,
@@ -211,7 +211,7 @@ const ChatWindow = () => {
     setNewMessage(""); // Clear input
     setReplyTo(null);
 
-    // ✅ Emit using the captured text
+    // Emit using the captured text
     socket.emit("sendMessage", {
       conversationId: selectedChat.conversationId,
       senderId: currentUser._id,
@@ -239,7 +239,7 @@ const ChatWindow = () => {
         />
       </div>
     );
-  }
+  };
 
   const handleLeaveGroup = async () => {
     try {
@@ -342,7 +342,7 @@ const ChatWindow = () => {
 
   if (hasLeftGroup) {
     menuItems = menuItems.filter((item) => item.id !== "exit-group");
-  }
+  };
 
   return (
     <div className="flex flex-col h-full bg-white">
@@ -488,7 +488,7 @@ const ChatWindow = () => {
         </div>
       ) : selectedChat?.messageRequestStatus === "rejected" ? (
         currentUser?._id !== selectedChat?.requestedBy ? (
-          // ✅ The current user is the one who rejected the request
+          // The current user is the one who rejected the request
           <div className="p-4 text-center text-sm text-neutral-45 bg-neutral-50 border-t border-neutral-100 flex flex-col items-center gap-2">
             <span>You have rejected this message request.</span>
             <button
@@ -499,7 +499,7 @@ const ChatWindow = () => {
             </button>
           </div>
         ) : (
-          // ✅ The other user rejected the current user's request
+          // The other user rejected the current user's request
           <div className="p-4 text-center text-sm text-red-500 bg-red-50 border-t border-red-100">
             Your message request was rejected. You cannot send messages to this
             user.

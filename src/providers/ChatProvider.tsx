@@ -6,6 +6,7 @@ import { io, Socket } from "socket.io-client";
 import { useSelector } from "react-redux";
 import { useGetMyInboxQuery } from "../redux/Features/Chat/chatApi";
 import { backendBaseUrl } from "../redux/API/baseApi";
+import { useGetMessagesByConversationIdQuery } from "../redux/Features/Chat/messageApi";
 
 interface ChatContextType {
   socket: Socket | null;
@@ -26,6 +27,13 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   const [selectedChat, setSelectedChat] = useState<any | null>(null);
   const [messages, setMessages] = useState<any[]>([]);
   const [typingUsers, setTypingUsers] = useState<any[]>([]);
+
+  const { data: historyData } = useGetMessagesByConversationIdQuery(
+    selectedChat?.conversationId,
+    { skip: !selectedChat },
+  );
+
+  const groupDetails = historyData?.data?.conversationDetails || {};
 
   const {
     data: inboxData,
@@ -106,22 +114,17 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     if (!socket) return;
 
     socket.on("receiveMessage", (message) => {
-      // 1. Update the ChatWindow with Optimistic UI Logic
       setMessages((prev) => {
-        // ✅ Check if this message replaces an optimistic one
         const tempIndex = prev.findIndex((m) => m.tempId === message.tempId);
 
         if (tempIndex !== -1) {
-          // Replace the temporary message with the real one
           const newMessages = [...prev];
           newMessages[tempIndex] = message;
           return newMessages;
         }
 
-        // Prevent duplicates if it's a normal message
         if (prev.some((m) => m._id === message._id)) return prev;
 
-        // Append new message from other users
         return [...prev, message];
       });
 
@@ -132,7 +135,6 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         });
       }
 
-      // 2. Update the Inbox Sidebar
       refetchInbox();
     });
 
@@ -179,8 +181,10 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     if (!socket) return;
 
+    // frontend/ChatProvider.tsx
+
+    // Inside your messagesMarkedAsRead socket listener:
     socket.on("messagesMarkedAsRead", ({ conversationId, userId }) => {
-      // 1. Update the ChatWindow messages
       if (selectedChat?.conversationId === conversationId) {
         setMessages((prevMessages) =>
           prevMessages.map((msg) => {
@@ -188,17 +192,37 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
               msg.sender === currentUser?._id ||
               msg.sender?._id === currentUser?._id
             ) {
-              return {
+              const updatedMsg = {
                 ...msg,
                 readBy: [...(msg.readBy || []), userId],
               };
+
+              // ✅ If this makes it fully read, schedule a UI removal in 5 minutes
+              // (This is a rough client-side check, backend is the source of truth)
+              const isGroup = selectedChat.isGroup;
+              const totalMembers = groupDetails?.members?.length || 2;
+              const expectedReaders = isGroup ? totalMembers - 1 : 1;
+              const uniqueReaders = new Set(
+                updatedMsg.readBy.map((id: any) => (id._id || id).toString()),
+              );
+
+              if (uniqueReaders.size >= expectedReaders) {
+                setTimeout(
+                  () => {
+                    setMessages((currentMsgs) =>
+                      currentMsgs.filter((m) => m._id !== msg._id),
+                    );
+                  },
+                  5 * 60 * 1000,
+                ); // 5 minutes
+              }
+
+              return updatedMsg;
             }
             return msg;
           }),
         );
       }
-
-      // 2. Update the Inbox Sidebar so the blue tick shows up in the ChatList
       refetchInbox();
     });
 
@@ -375,6 +399,24 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
     return () => {
       socket.off("messageEdited");
+    };
+  }, [socket, refetchInbox]);
+
+  // frontend/providers/ChatProvider.tsx
+
+  useEffect(() => {
+    if (!socket) return;
+
+    socket.on("messageAutoDeleted", ({ messageId }) => {
+      // Remove the message from the current chat window instantly
+      setMessages((prev) => prev.filter((msg) => msg._id !== messageId));
+
+      // Update the sidebar in case it was the last message
+      refetchInbox();
+    });
+
+    return () => {
+      socket.off("messageAutoDeleted");
     };
   }, [socket, refetchInbox]);
 

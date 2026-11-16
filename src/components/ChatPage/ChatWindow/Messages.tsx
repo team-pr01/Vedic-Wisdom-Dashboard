@@ -57,7 +57,7 @@ type TMessage = {
   isOptimistic?: boolean;
   replyTo: any;
   isEdited: boolean;
-  deliveredTo : any
+  deliveredTo: any;
 };
 
 type TSelectedChat = {
@@ -486,22 +486,22 @@ const Messages = ({
                         {!msg.isDeletedForEveryone && isOwn && (
                           <>
                             {msg.isOptimistic ? (
-                              // 1. Sending
+                              // 1. Sending (Not saved to DB)
                               <Clock size={12} className="text-neutral-400" />
                             ) : isRead ? (
-                              // 2. Read (Blue ticks)
+                              // 2. Read (Double Blue/Orange)
                               <CheckCheck
                                 size={14}
                                 className="text-orange-500"
                               />
                             ) : isDelivered ? (
-                              // 3. Delivered (Double gray ticks)
+                              // 3. Delivered (Double Gray)
                               <CheckCheck
                                 size={14}
                                 className="text-neutral-400"
                               />
                             ) : (
-                              // 4. Sent to server, but receiver is offline (Single gray tick)
+                              // 4. Sent to server, but receiver offline (Single Gray)
                               <Check size={14} className="text-neutral-400" />
                             )}
                           </>
