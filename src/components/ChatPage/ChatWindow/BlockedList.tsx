@@ -31,13 +31,10 @@ type TBlockedUser = {
 const BlockedList = ({ isOpen, setIsOpen }: TBlockedListProps) => {
   const currentUser = useSelector(useCurrentUser) as TLoggedInUser;
   const { setSelectedChat } = useChat();
-  const { data } = useGetMyBlockedUsersQuery({});
+  const { data, isLoading } = useGetMyBlockedUsersQuery({});
   const blockedUsers = data?.data?.data || [];
   const [toggleBlockUser, { isLoading: isToggleBlocking }] =
     useToggleBlockUserMutation();
-
-  // Static data for now (Replace when API is ready)
-  const isLoading = false;
 
   const handleToggleBlock = async (conversationId: string) => {
     try {

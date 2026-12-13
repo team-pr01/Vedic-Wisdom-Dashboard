@@ -40,9 +40,16 @@ const CreateGroupModal = ({
   const [createGroupChat, { isLoading }] = useCreateGroupChatMutation();
 
   // Get unique users from the 1-on-1 inbox
+   // Extract unique 1-on-1 connections
   const connections =
     inboxData?.data
-      ?.filter((chat: any) => !chat.isGroup)
+      ?.filter(
+        (chat: any) =>
+          !chat.isGroup &&
+          chat.messageRequestStatus !== "pending" &&
+          chat.messageRequestStatus !== "rejected" &&
+          chat.otherUserId // 👈 Ensure otherUserId exists
+      )
       .map((chat: any) => ({
         _id: chat.otherUserId,
         name: chat.name,

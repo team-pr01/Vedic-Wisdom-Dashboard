@@ -17,5 +17,5 @@ export const getStatusText = (isGroup: boolean, isOnline: boolean, lastActiveAt?
     return `Last active yesterday at ${timeString}`;
   }
   
-  return `Last active ${format(date, "dd/MM/yyyy")}`;
+  return `Last active ${format(date, "do MMM, yyyy")}`; 
 };

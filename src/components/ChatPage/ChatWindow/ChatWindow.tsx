@@ -63,7 +63,7 @@ const ChatWindow = () => {
   const [isGroupDrawerOpen, setIsGroupDrawerOpen] = useState<boolean>(false);
   const [isProfileDrawerOpen, setIsProfileDrawerOpen] =
     useState<boolean>(false);
-    const [editingMessage, setEditingMessage] = useState<any>(null);
+  const [editingMessage, setEditingMessage] = useState<any>(null);
 
   const [newMessage, setNewMessage] = useState<string>("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -180,15 +180,13 @@ const ChatWindow = () => {
     }, 2000);
   };
 
- // frontend/ChatWindow.tsx
-
   const handleSendMessage = (
     e: React.FormEvent,
     taggedUsers: string[],
     replyToId?: string,
   ) => {
     e.preventDefault();
-    
+
     // Capture the current text
     const textToSend = newMessage.trim();
     if (!textToSend || !socket || !selectedChat) return;
@@ -204,7 +202,7 @@ const ChatWindow = () => {
       createdAt: new Date().toISOString(),
       readBy: [],
       isOptimistic: true,
-      replyTo: replyTo, 
+      replyTo: replyTo,
     };
 
     setMessages((prev) => [...prev, optimisticMessage]);
@@ -215,7 +213,7 @@ const ChatWindow = () => {
     socket.emit("sendMessage", {
       conversationId: selectedChat.conversationId,
       senderId: currentUser._id,
-      text: textToSend, 
+      text: textToSend,
       mentions: taggedUsers,
       tempId: tempId,
       replyTo: replyToId,
@@ -239,7 +237,7 @@ const ChatWindow = () => {
         />
       </div>
     );
-  };
+  }
 
   const handleLeaveGroup = async () => {
     try {
@@ -342,7 +340,7 @@ const ChatWindow = () => {
 
   if (hasLeftGroup) {
     menuItems = menuItems.filter((item) => item.id !== "exit-group");
-  };
+  }
 
   return (
     <div className="flex flex-col h-full bg-white">
@@ -588,13 +586,13 @@ const ChatWindow = () => {
         setIsOpen={setIsProfileDrawerOpen}
       />
 
-        {editingMessage && (
-    <EditMessageModal
-      isModalOpen={!!editingMessage}
-      setIsModalOpen={(isOpen) => !isOpen && setEditingMessage(null)}
-      message={editingMessage}
-    />
-  )}
+      {editingMessage && (
+        <EditMessageModal
+          isModalOpen={!!editingMessage}
+          setIsModalOpen={(isOpen) => !isOpen && setEditingMessage(null)}
+          message={editingMessage}
+        />
+      )}
     </div>
   );
 };
