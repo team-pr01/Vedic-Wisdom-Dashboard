@@ -250,8 +250,6 @@ const AddOrEditNews: React.FC<TAddOrEditNewsProps> = ({
     label: category.category,
     value: category.category,
   }));
-
-  console.log(defaultValues);
   return (
     <Modal
       isModalOpen={isAddOrEditNewsModalOpen}

@@ -1,9 +1,10 @@
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { baseApi } from "../../API/baseApi";
 
-const donationProgramApi = baseApi.injectEndpoints({
+const projectApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getAllDonationPrograms: builder.query({
+    getAllProjects: builder.query({
       query: ({
         skip,
         limit,
@@ -20,60 +21,58 @@ const donationProgramApi = baseApi.injectEndpoints({
         if (typeof skip === "number") params.append("skip", skip.toString());
 
         return {
-          url: `/donation-program?${params.toString()}`,
+          url: `/project?${params.toString()}`,
           method: "GET",
           credentials: "include",
         };
       },
-      providesTags: ["donation"],
+      providesTags: ["project"],
     }),
 
-    getSingleDonationPrograms: builder.query({
+    getSingleProject: builder.query({
       query: (id) => ({
-        url: `/donation-program/${id}`,
+        url: `/project/${id}`,
         method: "GET",
         credentials: "include",
       }),
-      providesTags: ["donation"],
+      providesTags: ["project"],
     }),
 
-    addDonationProgram: builder.mutation<any, any>({
+    addProject: builder.mutation<any, any>({
       query: (data) => ({
-        url: `/donation-program/add`,
+        url: `/project/add`,
         method: "POST",
         body: data,
         credentials: "include",
       }),
-      invalidatesTags: ["donation"],
+      invalidatesTags: ["project"],
     }),
 
-    updateDonationProgram: builder.mutation<any, any>({
+    updateProject: builder.mutation<any, any>({
       query: ({ id, data }) => ({
-        url: `/donation-program/update/${id}`,
+        url: `/project/update/${id}`,
         method: "PUT",
         body: data,
         credentials: "include",
       }),
-      invalidatesTags: ["donation"],
+      invalidatesTags: ["project"],
     }),
 
-    deleteDonationProgram: builder.mutation<any, string>({
+    deleteProject: builder.mutation<any, string>({
       query: (id) => ({
-        url: `/donation-program/delete/${id}`,
+        url: `/project/delete/${id}`,
         method: "DELETE",
         credentials: "include",
       }),
-      invalidatesTags: ["donation"],
+      invalidatesTags: ["project"],
     }),
-
-
   }),
 });
 
 export const {
-  useGetAllDonationProgramsQuery,
-  useGetSingleDonationProgramsQuery,
-  useAddDonationProgramMutation,
-  useUpdateDonationProgramMutation,
-  useDeleteDonationProgramMutation,
-} = donationProgramApi;
+  useGetAllProjectsQuery,
+  useGetSingleProjectQuery,
+  useAddProjectMutation,
+  useUpdateProjectMutation,
+  useDeleteProjectMutation,
+} = projectApi;

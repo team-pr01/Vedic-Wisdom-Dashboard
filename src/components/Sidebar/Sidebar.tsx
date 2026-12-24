@@ -52,8 +52,8 @@ export const navItems = [
   { path: "/dashboard/food", label: "Food", icon: Utensils },
   { path: "/dashboard/popup", label: "Popup", icon: Expand },
   {
-    path: "/dashboard/donation-program",
-    label: "Donation Program",
+    path: "/dashboard/projects",
+    label: "Projects",
     icon: HeartHandshake,
   },
 ];

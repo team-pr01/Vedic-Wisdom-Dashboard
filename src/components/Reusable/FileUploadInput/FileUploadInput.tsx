@@ -268,6 +268,7 @@ const FileUploadInput = forwardRef<HTMLInputElement, FileUploadInputProps>(
                 {multiple ? `Up to ${maxFiles} files, ` : ""}Max size: {maxSize}
                 MB
               </p>
+              
             </div>
           )}
         </div>

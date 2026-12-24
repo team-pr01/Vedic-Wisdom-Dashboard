@@ -26,13 +26,13 @@ import PostJob from "../components/JobPage/PostJob/PostJob";
 import JobApplications from "../pages/Job/JobApplications";
 import Books from "../pages/Books/Books";
 import Popup from "../pages/Popup/Popup";
-import DonationPrograms from "../pages/DonationPrograms/DonationPrograms";
 import Consultants from "../pages/Consultants/Consultants";
 import Consultations from "../pages/Consultations/Consultations";
 import Subscriptions from "../pages/Subscriptions/Subscriptions";
 import Chat from "../pages/Chat/Chat";
 import Quiz from "../pages/Quiz/Quiz";
 import DataCenter from "../pages/DataCenter/DataCenter";
+import Projects from "../pages/Projects/Projects";
 
 export const router = createBrowserRouter([
   {
@@ -152,8 +152,8 @@ export const router = createBrowserRouter([
         element: <Popup />,
       },
       {
-        path: "donation-program",
-        element: <DonationPrograms />,
+        path: "projects",
+        element: <Projects />,
       },
       {
         path: "consultants",
