@@ -8,8 +8,6 @@ import {
   User,
   LogOut,
   HelpCircle,
-  Moon,
-  Sun
 } from "lucide-react";
 
 interface DashboardHeaderProps {
@@ -34,7 +32,6 @@ const DashboardHeader = ({
   const [currentTime, setCurrentTime] = useState(new Date());
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
   // Update time every minute
@@ -112,19 +109,6 @@ const DashboardHeader = ({
               className="absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-45"
             />
           </form>
-
-          {/* Dark Mode Toggle */}
-          <button
-            onClick={() => setIsDarkMode(!isDarkMode)}
-            className="p-2 hover:bg-neutral-50 rounded-lg transition-colors duration-200 relative"
-            title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
-          >
-            {isDarkMode ? (
-              <Sun size={20} className="text-neutral-20" />
-            ) : (
-              <Moon size={20} className="text-neutral-20" />
-            )}
-          </button>
 
           {/* Notifications */}
           <div className="relative">

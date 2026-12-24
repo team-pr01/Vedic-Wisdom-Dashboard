@@ -10,18 +10,17 @@ import type { TNews } from "../../types/news.types";
 import {
   useDeleteNewsMutation,
   useGetAllNewsQuery,
+  useToggleTrendingNewsMutation,
 } from "../../redux/Features/News/newsApi";
 import {
   Image,
-  Eye,
   ThumbsUp,
   Calendar,
-  ExternalLink,
   Globe,
+  TrendingUp,
 } from "lucide-react";
 import { formatDate } from "../../utils/formatDate";
 import AddOrEditNews from "../../components/NewsPage/AddOrEditNews/AddOrEditNews";
-import NewsDetails from "../../components/NewsPage/NewsDetails/NewsDetails";
 
 const News = () => {
   const [page, setPage] = useState<number>(1);
@@ -29,26 +28,28 @@ const News = () => {
   const skip = (page - 1) * limit;
   const [keyword, setKeyword] = useState<string>("");
   const [category, setCategory] = useState<string>("");
+  const [isTrending, setIsTrending] = useState<string>("");
   const [modalType, setModalType] = useState<string>("add");
   const [isAddOrEditNewsModalOpen, setIsAddOrEditNewsModalOpen] =
     useState<boolean>(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [showDeleteConfirmationModal, setShowDeleteConfirmationModal] =
     useState<boolean>(false);
-  const [isNewsDetailsModalOpen, setIsNewsDetailsModalOpen] =
-    useState<boolean>(false);
   const [newsId, setNewsId] = useState<string | null>(null);
+
   const { data, isLoading, isFetching } = useGetAllNewsQuery({
     skip,
     limit,
     keyword,
     category,
+    isTrending,
     languageCode: "en",
   });
 
   const { data: categories } = useGetAllCategoriesByAreaNameQuery("News");
 
   const [deleteNews] = useDeleteNewsMutation();
+  const [toggleTrendingNews] = useToggleTrendingNewsMutation();
 
   const handleDeleteNews = async () => {
     try {
@@ -62,6 +63,18 @@ const News = () => {
     }
   };
 
+  const handleToggleTrending = async (row: any) => {
+    try {
+      await toast.promise(toggleTrendingNews(row?._id as string).unwrap(), {
+        loading: "Updating trending status...",
+        success: "Trending status updated successfully!",
+        error: "Failed to update trending status.",
+      });
+    } catch (err) {
+      console.error("Error toggling trending:", err);
+    }
+  };
+
   const newsTheads: any[] = [
     { key: "sl", label: "SL" },
     { key: "image", label: "Image" },
@@ -70,7 +83,6 @@ const News = () => {
     { key: "language", label: "Language" },
     { key: "stats", label: "Stats" },
     { key: "createdAt", label: "Created" },
-    { key: "actions", label: "Actions" },
   ];
 
   const news = data?.data?.news || [];
@@ -100,12 +112,19 @@ const News = () => {
 
       title: (
         <div className="max-w-62.5">
-          <p className="font-medium text-neutral-10 font-Inter line-clamp-2">
-            {newsItem?.title || "—"}
-          </p>
+          <div className="flex items-center gap-1.5">
+            <p className="font-medium text-neutral-10 font-Inter line-clamp-2">
+              {newsItem?.title || "—"}
+            </p>
+            {newsItem?.isTrending && (
+              <span title="Trending">
+                <TrendingUp size={14} className="text-amber-500 shrink-0" />
+              </span>
+            )}
+          </div>
           {newsItem?.tags && newsItem.tags.length > 0 && (
             <div className="flex items-center gap-1 mt-1">
-              {newsItem.tags.slice(0, 2).map((tag, idx) => (
+              {newsItem.tags.slice(0, 3).map((tag, idx) => (
                 <span
                   key={idx}
                   className="text-xs text-neutral-45 bg-neutral-50 px-1.5 py-0.5 rounded"
@@ -137,12 +156,6 @@ const News = () => {
       stats: (
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
-            <Eye size={14} className="text-neutral-45" />
-            <span className="text-xs text-neutral-10">
-              {newsItem?.views || 0} views
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
             <ThumbsUp size={14} className="text-neutral-45" />
             <span className="text-xs text-neutral-10">
               {newsItem?.likes || 0} likes
@@ -159,30 +172,31 @@ const News = () => {
           </span>
         </div>
       ),
-
-      actions: (
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => {
-              setNewsId(newsItem?._id);
-              setIsNewsDetailsModalOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-primary-50 hover:bg-primary-100 text-primary-700 rounded-lg transition-colors"
-            title="View details"
-          >
-            <ExternalLink size={14} className="text-primary-500" />
-            <span className="text-xs font-medium">View</span>
-          </button>
-        </div>
-      ),
     };
   });
 
   const children = (
     <div className="flex items-center gap-3">
+      {/* Trending Filter Dropdown */}
+      <select
+        value={isTrending}
+        onChange={(e) => {
+          setIsTrending(e.target.value);
+          setPage(1);
+        }}
+        className="input input-sm px-3 py-2 border border-neutral-55/60 focus:border-primary-10 transition duration-300 focus:outline-none rounded-md text-sm shadow-sm cursor-pointer"
+      >
+        <option value="">All News</option>
+        <option value="true">Trending News</option>
+      </select>
+
+      {/* Category Filter Dropdown */}
       <select
         value={category ?? ""}
-        onChange={(e) => setCategory(e.target.value)}
+        onChange={(e) => {
+          setCategory(e.target.value);
+          setPage(1);
+        }}
         className="input input-sm px-3 py-2 border border-neutral-55/60 focus:border-primary-10 transition duration-300 focus:outline-none rounded-md text-sm shadow-sm cursor-pointer"
       >
         <option value="">Select Category </option>
@@ -192,9 +206,10 @@ const News = () => {
           </option>
         ))}
       </select>
+
       <Category areaName="News" />
       <Button
-        label="Add New News"
+        label="Add News"
         onClick={() => {
           setModalType("add");
           setIsAddOrEditNewsModalOpen(true);
@@ -206,6 +221,7 @@ const News = () => {
 
   const handleSearch = (k: string) => {
     setKeyword(k);
+    setPage(1);
   };
 
   return (
@@ -232,6 +248,13 @@ const News = () => {
           setNewsId(row?._id);
           setShowDeleteConfirmationModal(true);
         }}
+        actions={[
+          {
+            label: "Toggle Trending",
+            onClick: (row: any) => handleToggleTrending(row),
+            icon: <TrendingUp size={14} />,
+          },
+        ]}
       />
 
       {isAddOrEditNewsModalOpen && (
@@ -249,14 +272,6 @@ const News = () => {
         <DeleteConfirmationModal
           onClose={() => setShowDeleteConfirmationModal(false)}
           onConfirm={handleDeleteNews}
-        />
-      )}
-
-      {isNewsDetailsModalOpen && (
-        <NewsDetails
-          isNewsDetailsModalOpen={isNewsDetailsModalOpen}
-          setIsNewsDetailsModalOpen={setIsNewsDetailsModalOpen}
-          newsId={newsId as string}
         />
       )}
 

@@ -18,6 +18,7 @@ export type TNews = {
   likedBy?: string;
   views?: number;
   viewedBy?: string;
+  isTrending: boolean;
   createdAt?: string;
   updatedAt?: string;
 };

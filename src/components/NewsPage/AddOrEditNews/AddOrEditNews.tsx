@@ -20,9 +20,11 @@ import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
 import type { TCategories } from "../../Shared/Category/Category";
 import { LANGUAGES } from "../../../constants/allLanguages";
+import Textarea from "../../Reusable/TextArea/TextArea";
 
 type TFormData = {
   title: string;
+  overview: string;
   content: string;
   tags: string[];
   category: string;
@@ -46,18 +48,26 @@ const AddOrEditNews: React.FC<TAddOrEditNewsProps> = ({
   newsId,
   categories,
 }) => {
-  // Only fetch when modal is open and not in add mode
-  const { data, isLoading: isSingleNewsDataLoading } =
-    useGetSingleNewsByIdQuery(
-      { id: newsId, languageCode: "en" },
-      { skip: modalType === "add" || !isAddOrEditNewsModalOpen },
-    );
+  // Local state to hold translations so we can update them without mutating query data
+  const [translationsData, setTranslationsData] = useState<any>({});
+  const [newsMainData, setNewsMainData] = useState<any>({});
 
-  const defaultValues = data?.data || {};
+  // Active language for the form (default "en")
+  const [activeLanguage, setActiveLanguage] = useState<string>("en");
+
+  // Only fetch when modal is open and not in add mode
+  const {
+    data,
+    isLoading: isSingleNewsDataLoading,
+    isFetching,
+  } = useGetSingleNewsByIdQuery(
+    { id: newsId, languageCode: activeLanguage },
+    { skip: modalType === "add" || !isAddOrEditNewsModalOpen || !newsId },
+  );
 
   const [addNews, { isLoading: isAdding }] = useAddNewsMutation();
   const [updateNews, { isLoading: isUpdating }] = useUpdateNewsMutation();
-  const [translateNews, { isLoading: isTranslating }] =
+  const [translateNews, { isLoading: isTranslating, isSuccess }] =
     useTranslateNewsMutation();
 
   const {
@@ -74,9 +84,7 @@ const AddOrEditNews: React.FC<TAddOrEditNewsProps> = ({
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
   const [selectedLanguages, setSelectedLanguages] = useState<any[]>([]);
-  const [activeLanguage, setActiveLanguage] = useState<string | null>(null);
 
-  // Use ref to track if initial load has happened
   const initialLoadDone = useRef(false);
 
   // ------------------------ TAG HANDLERS ------------------------
@@ -101,72 +109,104 @@ const AddOrEditNews: React.FC<TAddOrEditNewsProps> = ({
     filteredCategory?.map((category: any) => category.category) || [],
   );
 
-  // ------------------------ LOAD DEFAULT / EDIT DATA ------------------------
-  // INITIALIZE DEFAULT LANGUAGE - only on first load
+  // ------------------------ SYNC FETCHED DATA INTO LOCAL STATE ------------------------
   useEffect(() => {
-    if (!defaultValues || Object.keys(defaultValues).length === 0) return;
-    if (initialLoadDone.current) return;
+    if (!data?.data) return;
 
-    const defaultLang =
-      Object.keys(defaultValues.translations || {})[0] || "en";
-    setActiveLanguage(defaultLang);
-    setSelectedLanguages([]);
-    initialLoadDone.current = true;
-  }, [defaultValues]);
+    const news = data.data;
 
-  // LOAD TRANSLATION WHEN LANGUAGE CHANGES
-  useEffect(() => {
-    if (!defaultValues || !activeLanguage) return;
-    if (modalType === "add") return;
-
-    if (defaultValues) {
-      if (
-        defaultValues.category &&
-        !allCategories.includes(defaultValues.category)
-      ) {
-        setAllCategories((prev) => [...prev, defaultValues.category]);
-      }
-      loadTranslationToForm(defaultValues);
+    // Store main info if first load
+    if (!initialLoadDone.current) {
+      setNewsMainData(news);
+      initialLoadDone.current = true;
     }
-  }, [activeLanguage, defaultValues, modalType]);
 
+    // languages array tells us which translations exist
+    const availableLanguages: string[] = news.languages || [];
+
+    // Build/refresh translationsData from flat response for this language
+    if (availableLanguages.includes(activeLanguage)) {
+      const langPayload = {
+        title: news.title || "",
+        overview: news.overview || "",
+        content: news.content || "",
+        tags: news.tags || [],
+        category: news.category || "",
+      };
+
+      setTranslationsData((prev: any) => ({
+        ...prev,
+        [activeLanguage]: langPayload,
+      }));
+
+      loadTranslationToForm(langPayload);
+    } else {
+      // Language not in `languages` -> no translation -> empty defaults
+      loadTranslationToForm({
+        title: "",
+        overview: "",
+        category: "",
+        content: "",
+        tags: [],
+      });
+    }
+
+    // Ensure active category is present in category list
+    const categoryVal = news.category;
+    if (categoryVal && !allCategories.includes(categoryVal)) {
+      setAllCategories((prev) => [...prev, categoryVal]);
+    }
+  }, [data, activeLanguage, isSuccess]);
+
+  // ------------------------ LOAD TRANSLATION TO FORM ------------------------
   const loadTranslationToForm = (translation: any) => {
+    if (!translation) return;
     setValue("title", translation.title || "");
     setValue("category", translation.category || "");
+    setValue("overview", translation.overview || "");
     setCurrentArticle({ content: translation.content || "" });
     setTags(translation.tags || []);
   };
 
   // ------------------------ SUBMIT NEWS ------------------------
-  const handleSubmitNews = async (data: TFormData) => {
+  const handleSubmitNews = async (formData: TFormData) => {
     try {
-      const formData = new FormData();
+      const payloadFormData = new FormData();
 
-      if (data.file instanceof FileList && data.file.length > 0) {
-        formData.append("file", data.file[0]);
+      if (formData.file instanceof FileList && formData.file.length > 0) {
+        payloadFormData.append("file", formData.file[0]);
       }
 
-      const translationsPayload = {
-        ...(defaultValues?.translations || {}),
-        [activeLanguage || "en"]: {
-          title: data.title,
+      // Merge updated translation into local translations data
+      const updatedTranslations = {
+        ...translationsData,
+        [activeLanguage]: {
+          title: formData.title,
+          overview: formData.overview,
           content: currentArticle.content,
           tags: tags,
+          category: formData.category,
         },
       };
 
-      formData.append("category", data.category);
-      formData.append("translations", JSON.stringify(translationsPayload));
+      setTranslationsData(updatedTranslations);
+
+      payloadFormData.append("category", formData.category);
+      payloadFormData.append(
+        "translations",
+        JSON.stringify(updatedTranslations),
+      );
 
       let response;
-      if (modalType === "edit" && defaultValues?._id) {
+      if (modalType === "edit" && (newsMainData?._id || data?.data?._id)) {
+        const id = newsMainData?._id || data?.data?._id;
         response = await updateNews({
-          id: defaultValues._id,
-          data: formData,
+          id,
+          data: payloadFormData,
         }).unwrap();
         toast.success(response?.message || "News updated successfully");
       } else {
-        response = await addNews(formData).unwrap();
+        response = await addNews(payloadFormData).unwrap();
         toast.success(response?.message || "News added successfully");
       }
 
@@ -183,26 +223,30 @@ const AddOrEditNews: React.FC<TAddOrEditNewsProps> = ({
     setTags([]);
     setTagInput("");
     setSelectedLanguages([]);
-    setActiveLanguage(null);
+    setActiveLanguage("en");
+    setTranslationsData({});
+    setNewsMainData({});
     initialLoadDone.current = false;
   };
 
-  // ------------------------ TRANSLATION ------------------------
+  // ------------------------ TRANSLATION BY AI ------------------------
   const handleTranslateLanguage = async () => {
     try {
       const missingLanguages = selectedLanguages.filter(
-        (lang) => !defaultValues?.translations?.[lang.code],
+        (lang) => !translationsData?.[lang.code],
       );
 
       if (!missingLanguages.length)
-        return alert("Select at least one new language.");
+        return toast.error("Select at least one new language.");
 
+      const id = newsMainData?._id || data?.data?._id;
       const payload = {
-        newsId: defaultValues?._id,
-        title: defaultValues?.translations?.en?.title,
-        content: defaultValues?.translations?.en?.content,
-        tags: defaultValues?.translations?.en?.tags,
-        category: defaultValues?.translations?.en?.category,
+        newsId: id,
+        title: translationsData?.en?.title || data?.data?.title,
+        overview: translationsData?.en?.overview || data?.data?.overview,
+        content: translationsData?.en?.content || data?.data?.content,
+        tags: translationsData?.en?.tags || data?.data?.tags,
+        category: translationsData?.en?.category || data?.data?.category,
         batchLanguages: missingLanguages.map((lang) => ({
           code: lang.code,
           name: lang.name,
@@ -212,10 +256,11 @@ const AddOrEditNews: React.FC<TAddOrEditNewsProps> = ({
       const res = await translateNews(payload).unwrap();
 
       if (res?.translations) {
-        defaultValues.translations = {
-          ...defaultValues.translations,
+        const merged = {
+          ...translationsData,
           ...res.translations,
         };
+        setTranslationsData(merged);
 
         const generatedLang = missingLanguages[0].code;
         setActiveLanguage(generatedLang);
@@ -224,96 +269,138 @@ const AddOrEditNews: React.FC<TAddOrEditNewsProps> = ({
       }
     } catch (error) {
       console.error("Translation failed:", error);
-      alert("Failed to translate batch");
+      toast.error("Failed to translate batch");
     }
   };
 
   // ------------------------ LANGUAGE HANDLERS ------------------------
-  const toggleLanguage = (language: any, checked: boolean) => {
-    if (checked) setSelectedLanguages((prev) => [...prev, language]);
-    else
-      setSelectedLanguages((prev) =>
-        prev.filter((lang) => lang.code !== language.code),
-      );
-  };
+  // const toggleLanguage = (language: any, checked: boolean) => {
+  //   if (checked) setSelectedLanguages((prev) => [...prev, language]);
+  //   else
+  //     setSelectedLanguages((prev) =>
+  //       prev.filter((lang) => lang.code !== language.code),
+  //     );
+  // };
 
+  // When user clicks a language card, set it active and load its data
   const handleLanguageClick = (language: any) => {
-    setActiveLanguage(language.code);
+  const alreadySelected = selectedLanguages.some(
+    (lang) => lang.code === language.code
+  );
 
-    const translation = defaultValues?.translations?.[language.code];
-    if (translation) loadTranslationToForm(translation);
-    else
-      loadTranslationToForm({ title: "", category: "", content: "", tags: [] });
-  };
+  // Toggle checkbox state
+  if (alreadySelected) {
+    setSelectedLanguages((prev) =>
+      prev.filter((lang) => lang.code !== language.code)
+    );
+  } else {
+    setSelectedLanguages((prev) => [...prev, language]);
+  }
+
+  // Make it the active language
+  setActiveLanguage(language.code);
+
+  // Load cached translation or empty defaults
+  const cached = translationsData?.[language.code];
+  if (cached) {
+    loadTranslationToForm(cached);
+    return;
+  }
+
+  const availableLanguages: string[] =
+    newsMainData?.languages || data?.data?.languages || [];
+
+  if (availableLanguages.includes(language.code)) {
+    if (language.code === "en") {
+      loadTranslationToForm({
+        title: data?.data?.title || "",
+        overview: data?.data?.overview || "",
+        category: data?.data?.category || "",
+        content: data?.data?.content || "",
+        tags: data?.data?.tags || [],
+      });
+    }
+  } else {
+    loadTranslationToForm({
+      title: "",
+      overview: "",
+      category: "",
+      content: "",
+      tags: [],
+    });
+  }
+};
 
   const newsCategories = categories?.map((category) => ({
     label: category.category,
     value: category.category,
   }));
+
   return (
     <Modal
       isModalOpen={isAddOrEditNewsModalOpen}
       setIsModalOpen={setIsAddOrEditNewsModalOpen}
-      heading={`${modalType === "add" ? "Add" : "Update"} Audio Book`}
+      heading={`${modalType === "add" ? "Add" : "Update"} News`}
+      width="w-[90%] sm:w-[60%] lg:w-[50%]"
     >
       <div className="relative">
-        {isSingleNewsDataLoading && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center backdrop-blur-[2px] bg-white/30 z-50">
-            <Loader size="lg" text="Please wait..." />
-          </div>
-        )}
+        {isSingleNewsDataLoading ||
+          (isFetching && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center backdrop-blur-[2px] bg-white/30 z-50">
+              <Loader size="lg" text="Please wait..." />
+            </div>
+          ))}
 
-        <div className="flex items-center w-full overflow-x-auto gap-4 mt-3">
+        {/* Language Selector Row */}
+        <div className="flex items-center w-full overflow-x-auto gap-4 mt-3 pb-2">
           {LANGUAGES.map((language) => {
             const isChecked = selectedLanguages.some(
               (lang) => lang.code === language.code,
             );
+            const isActive = activeLanguage === language.code;
 
             return (
               <div key={language.code} className="flex items-center gap-2">
-                {/* Checkbox */}
-                <input
-                  type="checkbox"
-                  checked={isChecked}
-                  onChange={(e) => toggleLanguage(language, e.target.checked)}
-                  className="form-checkbox h-4 w-4 text-purple-500 rounded border-gray-300 focus:ring-purple-500"
-                />
+  <input
+    type="checkbox"
+    checked={isChecked}
+    onChange={() => handleLanguageClick(language)}
+    className="form-checkbox h-4 w-4 text-purple-500 rounded border-gray-300 focus:ring-purple-500 cursor-pointer"
+  />
 
-                {/* Button */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleLanguageClick(language);
-                    toggleLanguage(language, !isChecked);
-                  }}
-                  className={`flex items-center justify-center px-2 py-1 rounded shadow-sm text-xs font-medium whitespace-nowrap border
+  <button
+    type="button"
+    onClick={() => handleLanguageClick(language)}
+    className={`flex items-center justify-center px-2 py-1 rounded shadow-sm text-xs font-medium whitespace-nowrap border transition
       ${
-        activeLanguage === language.code ||
-        defaultValues?.languages?.includes(language.code)
+        isChecked
           ? "bg-primary-10 border-primary-10 text-white"
-          : "bg-white border-primary-10 text-primary-10"
+          : isActive
+            ? "bg-white border-primary-10 text-primary-10 ring-2 ring-primary-10/40"
+            : "bg-white border-primary-10 text-primary-10 hover:bg-primary-10/10"
       }`}
-                >
-                  {language.name}
-                </button>
-              </div>
+  >
+    {language.name}
+  </button>
+</div>
             );
           })}
         </div>
+
         {/* Generate by AI button */}
         <button
           type="button"
           onClick={handleTranslateLanguage}
-          className="ml-auto flex items-center px-3 py-1.5 rounded bg-purple-500 text-white text-xs font-medium shadow-sm"
+          className="ml-auto flex items-center px-3 py-1.5 rounded bg-purple-500 text-white text-xs font-medium shadow-sm hover:bg-purple-600 transition"
         >
           {isTranslating ? "Translating..." : "Generate by AI"}
         </button>
 
         <form
           onSubmit={handleSubmit(handleSubmitNews)}
-          className="flex flex-col gap-6 font-Nunito mt-5"
+          className="flex flex-col gap-5 font-Nunito mt-5"
         >
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-5">
             <TextInput
               label="Title"
               placeholder="Enter Title"
@@ -323,13 +410,21 @@ const AddOrEditNews: React.FC<TAddOrEditNewsProps> = ({
               error={errors.title}
             />
 
-            {/* Category */}
             <SelectDropdown
               label="Category"
               options={newsCategories || []}
               error={errors.category}
               {...register("category", {
                 required: "Category is required",
+              })}
+            />
+
+            <Textarea
+              label="Overview"
+              placeholder="Enter short overview about the news"
+              error={errors.overview}
+              {...register("overview", {
+                required: "Overview is required",
               })}
             />
 
@@ -361,12 +456,11 @@ const AddOrEditNews: React.FC<TAddOrEditNewsProps> = ({
                 }
                 isRequired={false}
               />
-              {/* Display tags below the input */}
-              <div className="flex flex-wrap gap-2 mt-2">
+              <div className="flex flex-wrap gap-2 mt-3">
                 {tags.map((tag, index) => (
                   <div
                     key={index}
-                    className="flex items-center border border-primary-10 text-primary-10 px-2 py-1 rounded-full text-sm"
+                    className="flex items-center border border-neutral-50 text-neutral-5 px-2 py-1 rounded-full text-xs"
                   >
                     <span>{tag}</span>
                     <button
@@ -381,11 +475,10 @@ const AddOrEditNews: React.FC<TAddOrEditNewsProps> = ({
               </div>
             </div>
 
-            {/* Single Cover Image Upload */}
             <FileUploadInput
               label="Cover Image"
               placeholder="Upload book cover image"
-              helpText="Recommended size: 300x300px"
+              helpText="Ratio must be 3:2"
               accept="image/*"
               maxSize={5}
               error={errors.file}

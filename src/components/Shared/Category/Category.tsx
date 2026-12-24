@@ -69,7 +69,7 @@ const Category: React.FC<TCategoryProps> = ({ areaName }) => {
               {data?.data?.map((category: TCategories) => (
                 <div
                   key={category?._id}
-                  className="border border-neutral-60 px-3 py-2 rounded-lg text-neutral-5 text-sm flex items-center gap-2"
+                  className="border border-neutral-60 px-3 py-1.5 rounded-lg text-neutral-5 text-sm flex items-center gap-2"
                 >
                   {category?.category}
                   <Trash

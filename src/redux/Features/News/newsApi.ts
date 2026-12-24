@@ -3,20 +3,21 @@ import { baseApi } from "../../API/baseApi";
 
 const newsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-
     getAllNews: builder.query({
       query: ({
         skip,
         limit,
         keyword,
         category,
-        languageCode
+        languageCode,
+        isTrending
       }: {
         keyword?: string;
         limit?: number;
         skip?: number;
         category?: string;
         languageCode?: string
+        isTrending?: string
       } = {}) => {
         const params = new URLSearchParams();
 
@@ -25,9 +26,10 @@ const newsApi = baseApi.injectEndpoints({
         if (typeof skip === "number") params.append("skip", skip.toString());
         if (category) params.append("category", category);
         if (languageCode) params.append("languageCode", languageCode || "en");
+        if (isTrending) params.append("isTrending", isTrending || "");
 
         return {
-          url: `/news?${params.toString()}`,
+          url: `/news/admin?${params.toString()}`,
           method: "GET",
           credentials: "include",
         };
@@ -82,6 +84,15 @@ const newsApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["news"],
     }),
+
+     toggleTrendingNews: builder.mutation<any, any>({
+      query: (id) => ({
+        url: `/news/toggle-trending/${id}`,
+        method: "PATCH",
+        credentials: "include",
+      }),
+      invalidatesTags: ["news"],
+    }),
   }),
 });
 
@@ -91,5 +102,6 @@ export const {
   useTranslateNewsMutation,
   useAddNewsMutation,
   useUpdateNewsMutation,
-  useDeleteNewsMutation
+  useDeleteNewsMutation,
+  useToggleTrendingNewsMutation
 } = newsApi;
