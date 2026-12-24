@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Category from "../../components/Shared/Category/Category";
 import toast from "react-hot-toast";
-import { Clock, Eye, Play, Video, Youtube } from "lucide-react";
+import { Clock, Eye, Play } from "lucide-react";
 import Button from "../../components/Reusable/Button/Button";
 import Table from "../../components/Reusable/Table/Table";
 import { useGetAllCategoriesByAreaNameQuery } from "../../redux/Features/Categories/categoriesApi";
@@ -54,7 +54,6 @@ const Vastu = () => {
     { key: "sl", label: "SL" },
     { key: "title", label: "Title" },
     { key: "category", label: "Category" },
-    { key: "videoSource", label: "Video Source" },
     { key: "duration", label: "Duration" },
     { key: "viewsCount", label: "Views" },
     { key: "viewVideo", label: "View Video" },
@@ -77,29 +76,6 @@ const Vastu = () => {
       <span className="px-2.5 py-1 bg-primary-10/10 text-primary-10 text-xs font-medium rounded-full capitalize">
         {item?.category}
       </span>
-    ),
-
-    videoSource: (
-      <div className="flex items-center gap-1.5">
-        {item?.videoSource === "youtube" ? (
-          <Youtube size={16} className="text-red-500" />
-        ) : item?.videoSource === "vimeo" ? (
-          <Video size={16} className="text-blue-500" />
-        ) : (
-          <Play size={16} className="text-purple-500" />
-        )}
-        <span
-          className={`font-medium capitalize text-sm ${
-            item?.videoSource === "youtube"
-              ? "text-red-500"
-              : item?.videoSource === "vimeo"
-                ? "text-blue-500"
-                : "text-purple-500"
-          }`}
-        >
-          {item?.videoSource}
-        </span>
-      </div>
     ),
 
     duration: (
@@ -145,7 +121,7 @@ const Vastu = () => {
       </select>
       <Category areaName="Vastu" />
       <Button
-        label="Add New Vastu"
+        label="Add Vastu"
         onClick={() => {
           setModalType("add");
           setIsAddOrEditVastuModalOpen(true);

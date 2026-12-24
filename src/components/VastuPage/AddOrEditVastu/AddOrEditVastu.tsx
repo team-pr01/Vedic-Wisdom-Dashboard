@@ -5,15 +5,17 @@ import Loader from "../../Reusable/Loader/Loader";
 import Modal from "../../Reusable/Modal/Modal";
 import SelectDropdown from "../../Reusable/SelectDropdown/SelectDropdown";
 import TextInput from "../../Reusable/TextInput/TextInput";
-import { useEffect } from "react";
-import type { VideoSource } from "../../../types/food.interface";
+import { useEffect, useMemo } from "react";
 import type { TCategories } from "../../Shared/Category/Category";
-import { useAddVastuMutation, useGetSingleVastuByIdQuery, useUpdateVastuMutation } from "../../../redux/Features/Vastu/vastuApi";
+import {
+  useAddVastuMutation,
+  useGetSingleVastuByIdQuery,
+  useUpdateVastuMutation,
+} from "../../../redux/Features/Vastu/vastuApi";
 
 type TFormData = {
   title: string;
   category: string;
-  videoSource: VideoSource;
   videoUrl: string;
   duration: string;
 };
@@ -26,6 +28,7 @@ type TAddOrEditVastuProps = {
   vastuId?: string;
   categories?: TCategories[];
 };
+
 const AddOrEditVastu: React.FC<TAddOrEditVastuProps> = ({
   isAddOrEditVastuModalOpen,
   setIsAddOrEditVastuModalOpen,
@@ -35,7 +38,10 @@ const AddOrEditVastu: React.FC<TAddOrEditVastuProps> = ({
   categories,
 }) => {
   const { data, isLoading: isSingleVastuDataLoading } =
-    useGetSingleVastuByIdQuery(vastuId);
+    useGetSingleVastuByIdQuery(vastuId, {
+      skip: modalType === "add" || !isAddOrEditVastuModalOpen || !vastuId,
+    });
+
   const [addVastu, { isLoading: isAdding }] = useAddVastuMutation();
   const [updateVastu, { isLoading: isUpdating }] = useUpdateVastuMutation();
 
@@ -44,37 +50,84 @@ const AddOrEditVastu: React.FC<TAddOrEditVastuProps> = ({
     handleSubmit,
     reset,
     setValue,
+    watch,
     formState: { errors },
-  } = useForm<TFormData>();
+  } = useForm<TFormData>({
+    defaultValues: {
+      title: "",
+      category: "",
+      videoUrl: "",
+      duration: "",
+    },
+  });
 
-  //   Setting default values
-  useEffect(() => {
-    const singleVastuData = data?.data || {};
-    if (modalType === "edit" && singleVastuData) {
-      setValue("title", singleVastuData?.title);
-      setValue("category", singleVastuData?.category);
-      setValue("videoSource", singleVastuData?.videoSource);
-      setValue("videoUrl", singleVastuData?.videoUrl);
-      setValue("duration", singleVastuData?.duration);
-    } else {
-      reset();
+  const watchedCategory = watch("category");
+
+  const singleVastuData = data?.data;
+
+  // Build options and ensure current category is present
+  const vastuCategories = useMemo(() => {
+    const opts =
+      categories?.map((category) => ({
+        label: category.category,
+        value: category.category,
+      })) || [];
+
+    const current =
+      singleVastuData?.category || watchedCategory;
+
+    if (
+      current &&
+      !opts.some((opt) => opt.value === current)
+    ) {
+      opts.push({ label: current, value: current });
     }
-  }, [modalType, data, reset, setValue]);
 
+    return opts;
+  }, [categories, singleVastuData?.category, watchedCategory]);
 
-  const handleSubmitVastu = async (data: TFormData) => {
+  // Setting default values
+  useEffect(() => {
+    if (modalType === "add") {
+      reset({
+        title: "",
+        category: "",
+        videoUrl: "",
+        duration: "",
+      });
+      return;
+    }
+
+    if (singleVastuData) {
+      reset({
+        title: singleVastuData?.title || "",
+        category: singleVastuData?.category || "",
+        videoUrl: singleVastuData?.videoUrl || "",
+        duration: singleVastuData?.duration || "",
+      });
+    }
+  }, [modalType, singleVastuData, reset]);
+
+  // Re-apply category after options are ready
+  useEffect(() => {
+    if (modalType === "edit" && singleVastuData?.category) {
+      setValue("category", singleVastuData.category, {
+        shouldValidate: true,
+      });
+    }
+  }, [singleVastuData, vastuCategories, modalType, setValue]);
+
+  const handleSubmitVastu = async (formData: TFormData) => {
     try {
       const payload = {
-        title: data.title,
-        category: data.category,
-        videoSource: data.videoSource,
-        videoUrl: data.videoUrl,
-        duration: data.duration,
+        title: formData.title,
+        category: formData.category,
+        videoUrl: formData.videoUrl,
+        duration: formData.duration,
       };
 
       if (modalType === "add") {
         await addVastu(payload).unwrap();
-
         setIsAddOrEditVastuModalOpen(false);
       } else {
         await updateVastu({ id: vastuId, data: payload }).unwrap();
@@ -84,16 +137,6 @@ const AddOrEditVastu: React.FC<TAddOrEditVastuProps> = ({
       console.log(error);
     }
   };
-
-  const videoSources = [
-    { label: "YouTube", value: "youtube" },
-    { label: "Facebook", value: "facebook" },
-  ];
-
-  const vastuCategories = categories?.map((category) => ({
-    label: category.category,
-    value: category.category,
-  }));
 
   return (
     <Modal
@@ -126,25 +169,16 @@ const AddOrEditVastu: React.FC<TAddOrEditVastuProps> = ({
               label="Category"
               options={vastuCategories || []}
               error={errors.category}
+              value={watchedCategory}
               {...register("category", {
                 required: "Category is required",
-              })}
-            />
-
-            {/* Video Source */}
-            <SelectDropdown
-              label="Video Source"
-              options={videoSources}
-              error={errors.videoSource}
-              {...register("videoSource", {
-                required: "Video source is required",
               })}
             />
 
             {/* Video URL */}
             <TextInput
               label="Video URL"
-              placeholder="Enter video URL"
+              placeholder="Enter youtube video URL"
               error={errors.videoUrl}
               {...register("videoUrl", {
                 required: "Video URL is required",
@@ -175,7 +209,7 @@ const AddOrEditVastu: React.FC<TAddOrEditVastuProps> = ({
             />
             <Button
               type="submit"
-              label={modalType === "add" ? "Add Notice" : "Update Notice"}
+              label={modalType === "add" ? "Add Vastu" : "Update Vastu"}
               variant="primary"
               className="py-1.75 w-full md:w-fit"
               isLoading={isAdding || isUpdating}

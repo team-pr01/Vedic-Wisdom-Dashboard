@@ -108,7 +108,7 @@ const AddOrEditVastuTips: React.FC<TAddOrEditVastuTipsProps> = ({
     <Modal
       isModalOpen={isAddOrEditVastuTipsModalOpen}
       setIsModalOpen={setIsAddOrEditVastuTipsModalOpen}
-      heading={`${modalType === "add" ? "Add" : "Update"} Vastu`}
+      heading={`${modalType === "add" ? "Add" : "Update"} Vastu Tips`}
     >
       <div className="relative">
         {isSingleVastuTipsDataLoading && (
@@ -154,11 +154,11 @@ const AddOrEditVastuTips: React.FC<TAddOrEditVastuTipsProps> = ({
                 isRequired={false}
               />
               {/* Display tips below the input */}
-              <div className="flex flex-wrap gap-2 mt-2">
+              <div className="flex flex-wrap gap-2 mt-3">
                 {tips?.map((tip, index) => (
                   <div
                     key={index}
-                    className="flex items-center border border-primary-10 text-primary-10 px-2 py-1 rounded-full text-sm"
+                    className="flex items-center border border-neutral-50 text-neutral-5 px-2 py-1 rounded-full text-sm"
                   >
                     <span>{tip}</span>
                     <button
@@ -187,7 +187,7 @@ const AddOrEditVastuTips: React.FC<TAddOrEditVastuTipsProps> = ({
             />
             <Button
               type="submit"
-              label={modalType === "add" ? "Add Notice" : "Update Notice"}
+              label={modalType === "add" ? "Add Vastu Tips" : "Update Vastu Tips"}
               variant="primary"
               className="py-1.75 w-full md:w-fit"
               isLoading={isAdding || isUpdating}

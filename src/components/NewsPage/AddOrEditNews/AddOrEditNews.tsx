@@ -516,7 +516,7 @@ const AddOrEditNews: React.FC<TAddOrEditNewsProps> = ({
             />
             <Button
               type="submit"
-              label={modalType === "add" ? "Add Notice" : "Update Notice"}
+              label={modalType === "add" ? "Add News" : "Update News"}
               variant="primary"
               className="py-1.75 w-full md:w-fit"
               isLoading={isAdding || isUpdating}

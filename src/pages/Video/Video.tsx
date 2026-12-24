@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Category from "../../components/Shared/Category/Category";
 import toast from "react-hot-toast";
-import { Play, ThumbsUp, Youtube } from "lucide-react";
+import { Play, ThumbsUp } from "lucide-react";
 import Button from "../../components/Reusable/Button/Button";
 import Table from "../../components/Reusable/Table/Table";
 import { useGetAllCategoriesByAreaNameQuery } from "../../redux/Features/Categories/categoriesApi";
@@ -50,7 +50,6 @@ const videoTheads: any[] = [
   { key: "sl", label: "SL" },
   { key: "title", label: "Title" },
   { key: "category", label: "Category" },
-  { key: "videoSource", label: "Video Source" },
   { key: "likes", label: "Likes" },
   { key: "viewVideo", label: "View Video" },
 ];
@@ -73,23 +72,6 @@ const videoTableData = videos?.map((video: TReels, index: number) => ({
     <span className="px-2.5 py-1 bg-primary-10/10 text-primary-10 text-xs font-medium rounded-full capitalize">
       {video?.category}
     </span>
-  ),
-
-  videoSource: (
-    <div className="flex items-center gap-1.5">
-      {video?.videoSource === "youtube" ? (
-        <Youtube size={16} className="text-red-500" />
-      ) : (
-        <Play size={16} className="text-blue-500" />
-      )}
-      <span
-        className={`font-medium capitalize text-sm ${
-          video?.videoSource === "youtube" ? "text-red-500" : "text-blue-500"
-        }`}
-      >
-        {video?.videoSource}
-      </span>
-    </div>
   ),
 
   likes: (
@@ -145,7 +127,7 @@ const videoTableData = videos?.map((video: TReels, index: number) => ({
   return (
     <div>
       <Table<any>
-        title={`All Videos/Reels (${data?.data?.length || 0})`}
+        title={`All Videos/Reels (${data?.data?.meta?.filteredTotal || 0})`}
         description="Manage all videos & reels"
         theads={videoTheads}
         data={videoTableData}

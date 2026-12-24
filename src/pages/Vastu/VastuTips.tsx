@@ -32,7 +32,7 @@ const VastuTips = () => {
     category,
   });
 
-  const { data: categories } = useGetAllCategoriesByAreaNameQuery("VastuTips");
+  const { data: categories } = useGetAllCategoriesByAreaNameQuery("Vastu");
 
   const [deleteVastuTips] = useDeleteVastuTipsMutation();
 
@@ -101,7 +101,7 @@ const VastuTips = () => {
           </option>
         ))}
       </select>
-      <Category areaName="VastuTips" />
+      <Category areaName="Vastu" />
       <Button
         label="Add New Vastu"
         onClick={() => {

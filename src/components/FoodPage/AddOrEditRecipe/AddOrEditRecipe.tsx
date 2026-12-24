@@ -11,13 +11,11 @@ import {
   useGetSingleRecipeByIdQuery,
   useUpdateRecipeMutation,
 } from "../../../redux/Features/Food/foodApi";
-import type { VideoSource } from "../../../types/food.interface";
 import type { TCategories } from "../../Shared/Category/Category";
 
 type TFormData = {
   title: string;
   category: string;
-  videoSource: VideoSource;
   videoUrl: string;
   duration: string;
 };
@@ -56,7 +54,6 @@ const AddOrEditRecipe: React.FC<TAddOrEditRecipeProps> = ({
     if (modalType === "edit" && singleRecipeData) {
       setValue("title", singleRecipeData?.data?.title);
       setValue("category", singleRecipeData?.data?.category);
-      setValue("videoSource", singleRecipeData?.data?.videoSource);
       setValue("videoUrl", singleRecipeData?.data?.videoUrl);
       setValue("duration", singleRecipeData?.data?.duration);
     } else {
@@ -69,7 +66,6 @@ const AddOrEditRecipe: React.FC<TAddOrEditRecipeProps> = ({
       const payload = {
         title: data.title,
         category: data.category,
-        videoSource: data.videoSource,
         videoUrl: data.videoUrl,
         duration: data.duration,
       };
@@ -86,11 +82,6 @@ const AddOrEditRecipe: React.FC<TAddOrEditRecipeProps> = ({
       console.log(error);
     }
   };
-
-  const videoSources = [
-    { label: "YouTube", value: "youtube" },
-    { label: "Facebook", value: "facebook" },
-  ];
 
   const foodCategories = categories?.map((category) => ({
     label: category.category,
@@ -133,16 +124,6 @@ const AddOrEditRecipe: React.FC<TAddOrEditRecipeProps> = ({
               })}
             />
 
-            {/* Video Source */}
-            <SelectDropdown
-              label="Video Source"
-              options={videoSources}
-              error={errors.videoSource}
-              {...register("videoSource", {
-                required: "Video source is required",
-              })}
-            />
-
             {/* Video URL */}
             <TextInput
               label="Video URL"
@@ -177,7 +158,7 @@ const AddOrEditRecipe: React.FC<TAddOrEditRecipeProps> = ({
             />
             <Button
               type="submit"
-              label={modalType === "add" ? "Add Notice" : "Update Notice"}
+              label={modalType === "add" ? "Add Recipe" : "Update Recipe"}
               variant="primary"
               className="py-1.75 w-full md:w-fit"
               isLoading={isAdding || isUpdating}

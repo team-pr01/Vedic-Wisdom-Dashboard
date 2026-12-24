@@ -7,7 +7,7 @@ import {
 } from "../../redux/Features/Food/foodApi";
 import toast from "react-hot-toast";
 import type { TFood } from "../../types/food.interface";
-import { Clock, Play, Youtube } from "lucide-react";
+import { Clock, Play } from "lucide-react";
 import Button from "../../components/Reusable/Button/Button";
 import Table from "../../components/Reusable/Table/Table";
 import { useGetAllCategoriesByAreaNameQuery } from "../../redux/Features/Categories/categoriesApi";
@@ -53,7 +53,6 @@ const Food = () => {
     { key: "sl", label: "SL" },
     { key: "title", label: "Title" },
     { key: "category", label: "Category" },
-    { key: "videoSource", label: "Video Source" },
     { key: "duration", label: "Duration" },
     { key: "viewVideo", label: "ViewV ideo" },
   ];
@@ -71,22 +70,6 @@ const Food = () => {
         {recipe?.category}
       </span>
     ),
-    videoSource: (
-    <div className="flex items-center gap-1.5">
-      {recipe?.videoSource === "youtube" ? (
-        <Youtube size={16} className="text-red-500" />
-      ) : (
-        <Play size={16} className="text-blue-500" />
-      )}
-      <span
-        className={`font-medium capitalize text-sm ${
-          recipe?.videoSource === "youtube" ? "text-red-500" : "text-blue-500"
-        }`}
-      >
-        {recipe?.videoSource}
-      </span>
-    </div>
-  ),
     duration: (
       <div className="flex items-center gap-1 text-sm text-neutral-45">
         <Clock size={14} />
@@ -95,14 +78,15 @@ const Food = () => {
     ),
 
     viewVideo: (
-      <a
-        href={recipe?.videoUrl}
-        target="_blank"
-        className="flex items-center gap-1 text-sm text-primary hover:underline cursor-pointer"
-      >
-        <Play className="size-4" />
-        View Video
-      </a>
+     <a
+      href={recipe?.videoUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-primary-10 bg-primary-10/10 rounded-lg hover:bg-primary-10/20 transition-colors cursor-pointer"
+    >
+      <Play className="size-3.5" />
+      Watch Video
+    </a>
     ),
   }));
 

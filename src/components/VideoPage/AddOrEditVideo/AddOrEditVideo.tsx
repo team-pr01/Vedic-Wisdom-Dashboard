@@ -6,7 +6,6 @@ import Modal from "../../Reusable/Modal/Modal";
 import SelectDropdown from "../../Reusable/SelectDropdown/SelectDropdown";
 import TextInput from "../../Reusable/TextInput/TextInput";
 import { useEffect } from "react";
-import type { VideoSource } from "../../../types/food.interface";
 import type { TCategories } from "../../Shared/Category/Category";
 import Textarea from "../../Reusable/TextArea/TextArea";
 import {
@@ -18,7 +17,6 @@ import {
 type TFormData = {
   title: string;
   description: string;
-  videoSource: VideoSource;
   videoUrl: string;
   category: string;
 };
@@ -31,6 +29,9 @@ type TAddOrEditVideoProps = {
   videoId?: string;
   categories?: TCategories[];
 };
+
+const MAX_DESCRIPTION_LENGTH = 300;
+
 const AddOrEditVideo: React.FC<TAddOrEditVideoProps> = ({
   isAddOrEditVideoModalOpen,
   setIsAddOrEditVideoModalOpen,
@@ -40,7 +41,9 @@ const AddOrEditVideo: React.FC<TAddOrEditVideoProps> = ({
   categories,
 }) => {
   const { data, isLoading: isSingleVideoDataLoading } =
-    useGetSingleVideoByIdQuery(videoId);
+    useGetSingleVideoByIdQuery(videoId, {
+      skip: modalType === "add" || !isAddOrEditVideoModalOpen || !videoId,
+    });
 
   const [addVideo, { isLoading: isAdding }] = useAddVideoMutation();
   const [updateVideo, { isLoading: isUpdating }] = useUpdateVideoMutation();
@@ -50,36 +53,37 @@ const AddOrEditVideo: React.FC<TAddOrEditVideoProps> = ({
     handleSubmit,
     reset,
     setValue,
+    watch,
     formState: { errors },
   } = useForm<TFormData>();
 
-  //   Setting default values
+  const descriptionValue = watch("description") || "";
+  const descriptionLength = descriptionValue.length;
+
+  // Setting default values
   useEffect(() => {
     const singleVideoData = data?.data || {};
     if (modalType === "edit" && singleVideoData) {
-      setValue("title", singleVideoData?.title);
-      setValue("description", singleVideoData?.description);
-      setValue("category", singleVideoData?.category);
-      setValue("videoSource", singleVideoData?.videoSource);
-      setValue("videoUrl", singleVideoData?.videoUrl);
+      setValue("title", singleVideoData?.title || "");
+      setValue("description", singleVideoData?.description || "");
+      setValue("category", singleVideoData?.category || "");
+      setValue("videoUrl", singleVideoData?.videoUrl || "");
     } else {
       reset();
     }
   }, [modalType, data, reset, setValue]);
 
-  const handleAddAudioBook = async (data: TFormData) => {
+  const handleAddVideo = async (formData: TFormData) => {
     try {
       const payload = {
-        title: data.title,
-        description: data.description,
-        category: data.category,
-        videoSource: data.videoSource,
-        videoUrl: data.videoUrl,
+        title: formData.title,
+        description: formData.description,
+        category: formData.category,
+        videoUrl: formData.videoUrl,
       };
 
       if (modalType === "add") {
         await addVideo(payload).unwrap();
-
         setIsAddOrEditVideoModalOpen(false);
       } else {
         await updateVideo({ id: videoId, data: payload }).unwrap();
@@ -90,11 +94,6 @@ const AddOrEditVideo: React.FC<TAddOrEditVideoProps> = ({
     }
   };
 
-  const videoSources = [
-    { label: "YouTube", value: "youtube" },
-    { label: "Facebook", value: "facebook" },
-  ];
-
   const videoCategories = categories?.map((category) => ({
     label: category.category,
     value: category.category,
@@ -104,7 +103,7 @@ const AddOrEditVideo: React.FC<TAddOrEditVideoProps> = ({
     <Modal
       isModalOpen={isAddOrEditVideoModalOpen}
       setIsModalOpen={setIsAddOrEditVideoModalOpen}
-      heading={`${modalType === "add" ? "Add" : "Update"} Recipe`}
+      heading={`${modalType === "add" ? "Add" : "Update"} Video`}
     >
       <div className="relative">
         {isSingleVideoDataLoading && (
@@ -114,7 +113,7 @@ const AddOrEditVideo: React.FC<TAddOrEditVideoProps> = ({
         )}
 
         <form
-          onSubmit={handleSubmit(handleAddAudioBook)}
+          onSubmit={handleSubmit(handleAddVideo)}
           className="flex flex-col gap-6 font-Nunito mt-5"
         >
           <div className="flex flex-col gap-6">
@@ -126,15 +125,30 @@ const AddOrEditVideo: React.FC<TAddOrEditVideoProps> = ({
               {...register("title", { required: "Title is required" })}
             />
 
-            {/* Notice */}
-            <Textarea
-              label="Description"
-              placeholder="Enter description"
-              error={errors.description}
-              {...register("description", {
-                required: "Description is required",
-              })}
-            />
+            {/* Description with character counter */}
+            <div className="flex flex-col">
+              <Textarea
+                label="Description"
+                placeholder="Enter description (max 300 characters)"
+                error={errors.description}
+                {...register("description", {
+                  required: "Description is required",
+                  maxLength: {
+                    value: MAX_DESCRIPTION_LENGTH,
+                    message: `Description must be at most ${MAX_DESCRIPTION_LENGTH} characters`,
+                  },
+                })}
+              />
+              <p
+                className={`text-xs text-right mt-1 ${
+                  descriptionLength > MAX_DESCRIPTION_LENGTH
+                    ? "text-red-500 font-medium"
+                    : "text-neutral-45"
+                }`}
+              >
+                {descriptionLength} / {MAX_DESCRIPTION_LENGTH}
+              </p>
+            </div>
 
             {/* Category */}
             <SelectDropdown
@@ -143,16 +157,6 @@ const AddOrEditVideo: React.FC<TAddOrEditVideoProps> = ({
               error={errors.category}
               {...register("category", {
                 required: "Category is required",
-              })}
-            />
-
-            {/* Video Source */}
-            <SelectDropdown
-              label="Video Source"
-              options={videoSources}
-              error={errors.videoSource}
-              {...register("videoSource", {
-                required: "Video source is required",
               })}
             />
 
@@ -180,7 +184,7 @@ const AddOrEditVideo: React.FC<TAddOrEditVideoProps> = ({
             />
             <Button
               type="submit"
-              label={modalType === "add" ? "Add Notice" : "Update Notice"}
+              label={modalType === "add" ? "Add Video" : "Update Video"}
               variant="primary"
               className="py-1.75 w-full md:w-fit"
               isLoading={isAdding || isUpdating}
