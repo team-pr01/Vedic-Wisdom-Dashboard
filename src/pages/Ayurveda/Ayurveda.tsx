@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Category from "../../components/Shared/Category/Category";
 import toast from "react-hot-toast";
-import { Clock, Play, Youtube } from "lucide-react";
+import { Clock, Play } from "lucide-react";
 import Button from "../../components/Reusable/Button/Button";
 import Table from "../../components/Reusable/Table/Table";
 import { useGetAllCategoriesByAreaNameQuery } from "../../redux/Features/Categories/categoriesApi";
@@ -53,7 +53,6 @@ const Ayurveda = () => {
     { key: "sl", label: "SL" },
     { key: "title", label: "Title" },
     { key: "category", label: "Category" },
-    { key: "videoSource", label: "Video Source" },
     { key: "duration", label: "Duration" },
     { key: "viewVideo", label: "View Video" },
   ];
@@ -76,25 +75,6 @@ const Ayurveda = () => {
         <span className="px-2.5 py-1 bg-primary-10/10 text-primary-10 text-xs font-medium rounded-full capitalize">
           {video?.category}
         </span>
-      ),
-
-      videoSource: (
-        <div className="flex items-center gap-1.5">
-          {video?.videoSource === "youtube" ? (
-            <Youtube size={16} className="text-red-500" />
-          ) : (
-            <Play size={16} className="text-blue-500" />
-          )}
-          <span
-            className={`font-medium capitalize text-sm ${
-              video?.videoSource === "youtube"
-                ? "text-red-500"
-                : "text-blue-500"
-            }`}
-          >
-            {video?.videoSource}
-          </span>
-        </div>
       ),
 
       duration: (
@@ -151,7 +131,7 @@ const Ayurveda = () => {
   return (
     <div>
       <Table<any>
-        title={`Ayurveda (${ayurvedaVideos?.length || 0})`}
+        title={`Ayurveda (${data?.data?.meta?.filteredTotal || 0})`}
         description="Manage all Ayurveda"
         theads={ayurvedaTheads}
         data={ayurvedaTableData}

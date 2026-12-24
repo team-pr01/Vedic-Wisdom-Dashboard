@@ -6,14 +6,12 @@ import Modal from "../../Reusable/Modal/Modal";
 import SelectDropdown from "../../Reusable/SelectDropdown/SelectDropdown";
 import TextInput from "../../Reusable/TextInput/TextInput";
 import { useEffect } from "react";
-import type { VideoSource } from "../../../types/food.interface";
 import type { TCategories } from "../../Shared/Category/Category";
 import { useAddAyurvedaMutation, useGetSingleAyurvedaByIdQuery, useUpdateAyurvedaMutation } from "../../../redux/Features/Ayurveda/ayurvedaApi";
 
 type TFormData = {
   title: string;
   category: string;
-  videoSource: VideoSource;
   videoUrl: string;
   duration: string;
 };
@@ -53,7 +51,6 @@ const AddOrEditAyurveda: React.FC<TAddOrEditAyurvedaProps> = ({
     if (modalType === "edit" && singleAyurvedaData) {
       setValue("title", singleAyurvedaData?.title);
       setValue("category", singleAyurvedaData?.category);
-      setValue("videoSource", singleAyurvedaData?.videoSource);
       setValue("videoUrl", singleAyurvedaData?.videoUrl);
       setValue("duration", singleAyurvedaData?.duration);
     } else {
@@ -66,7 +63,6 @@ const AddOrEditAyurveda: React.FC<TAddOrEditAyurvedaProps> = ({
       const payload = {
         title: data.title,
         category: data.category,
-        videoSource: data.videoSource,
         videoUrl: data.videoUrl,
         duration: data.duration,
       };
@@ -83,11 +79,6 @@ const AddOrEditAyurveda: React.FC<TAddOrEditAyurvedaProps> = ({
       console.log(error);
     }
   };
-
-  const videoSources = [
-    { label: "YouTube", value: "youtube" },
-    { label: "Facebook", value: "facebook" },
-  ];
 
   const ayurvedaCategories = categories?.map((category) => ({
     label: category.category,
@@ -127,16 +118,6 @@ const AddOrEditAyurveda: React.FC<TAddOrEditAyurvedaProps> = ({
               error={errors.category}
               {...register("category", {
                 required: "Category is required",
-              })}
-            />
-
-            {/* Video Source */}
-            <SelectDropdown
-              label="Video Source"
-              options={videoSources}
-              error={errors.videoSource}
-              {...register("videoSource", {
-                required: "Video source is required",
               })}
             />
 

@@ -141,7 +141,7 @@ const Course = () => {
   return (
     <div>
       <Table<any>
-        title={`All Courses (${courses?.length || 0})`}
+        title={`All Courses (${data?.data?.meta?.filteredTotal || 0})`}
         description="Manage all courses"
         theads={courseTheads}
         data={courseTableData}

@@ -6,7 +6,7 @@ import Modal from "../../Reusable/Modal/Modal";
 import SelectDropdown from "../../Reusable/SelectDropdown/SelectDropdown";
 import TextInput from "../../Reusable/TextInput/TextInput";
 import FileUploadInput from "../../Reusable/FileUploadInput/FileUploadInput";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import {
   useAddCourseMutation,
   useGetSingleCourseByIdQuery,
@@ -30,6 +30,14 @@ type TAddOrEditCourseProps = {
   courseId?: string;
   categories?: TCategories[];
 };
+
+const formatCategory = (value?: string) =>
+  value
+    ? value
+        .trim()
+        .replace(/\b\w/g, (char) => char.toUpperCase())
+    : "";
+
 const AddOrEditCourse: React.FC<TAddOrEditCourseProps> = ({
   isAddOrEditCourseModalOpen,
   setIsAddOrEditCourseModalOpen,
@@ -39,7 +47,9 @@ const AddOrEditCourse: React.FC<TAddOrEditCourseProps> = ({
   categories,
 }) => {
   const { data, isLoading: isSingleCourseDataLoading } =
-    useGetSingleCourseByIdQuery(courseId);
+    useGetSingleCourseByIdQuery(courseId, {
+      skip: modalType === "add" || !isAddOrEditCourseModalOpen || !courseId,
+    });
 
   const [addCourse, { isLoading: isAdding }] = useAddCourseMutation();
   const [updateCourse, { isLoading: isUpdating }] = useUpdateCourseMutation();
@@ -49,40 +59,85 @@ const AddOrEditCourse: React.FC<TAddOrEditCourseProps> = ({
     handleSubmit,
     reset,
     setValue,
+    watch,
     formState: { errors },
-  } = useForm<TFormData>();
+  } = useForm<TFormData>({
+    defaultValues: {
+      title: "",
+      category: "",
+      duration: "",
+      courseUrl: "",
+    },
+  });
+
+  const watchedCategory = watch("category");
+  const singleCourseData = data?.data;
+
+  const courseCategories = useMemo(() => {
+    const opts =
+      categories?.map((category) => ({
+        label: formatCategory(category.category),
+        value: formatCategory(category.category),
+      })) || [];
+
+    const current =
+      formatCategory(singleCourseData?.category) ||
+      formatCategory(watchedCategory);
+
+    if (current && !opts.some((opt) => opt.value === current)) {
+      opts.push({ label: current, value: current });
+    }
+
+    return opts;
+  }, [categories, singleCourseData?.category, watchedCategory]);
 
   useEffect(() => {
-    const singleCourseData = data?.data || {};
-    if (modalType === "edit" && singleCourseData) {
-      setValue("title", singleCourseData?.title);
-      setValue("category", singleCourseData?.category);
-      setValue("duration", singleCourseData?.duration);
-      setValue("courseUrl", singleCourseData?.courseUrl);
-    } else {
-      reset();
+    if (modalType === "add") {
+      reset({
+        title: "",
+        category: "",
+        duration: "",
+        courseUrl: "",
+      });
+      return;
     }
-  }, [modalType, data, reset, setValue]);
 
-  const handleSubmitCourse = async (data: TFormData) => {
+    if (singleCourseData) {
+      reset({
+        title: singleCourseData?.title || "",
+        category: formatCategory(singleCourseData?.category),
+        duration: singleCourseData?.duration || "",
+        courseUrl: singleCourseData?.courseUrl || "",
+      });
+    }
+  }, [modalType, singleCourseData, reset]);
+
+  useEffect(() => {
+    if (modalType === "edit" && singleCourseData?.category) {
+      setValue("category", formatCategory(singleCourseData.category), {
+        shouldValidate: true,
+      });
+    }
+  }, [singleCourseData, courseCategories, modalType, setValue]);
+
+  const handleSubmitCourse = async (formData: TFormData) => {
     try {
-      const formData = new FormData();
+      const payload = new FormData();
 
-      formData.append("title", data.title);
-      formData.append("category", data.category);
-      formData.append("duration", data.duration);
-      formData.append("courseUrl", data.courseUrl);
+      payload.append("title", formData.title);
+      payload.append("category", formData.category);
+      payload.append("duration", formData.duration);
+      payload.append("courseUrl", formData.courseUrl);
 
-      if (data.file?.[0]) {
-        formData.append("file", data.file[0]);
+      if (formData.file?.[0]) {
+        payload.append("file", formData.file[0]);
       }
 
       if (modalType === "add") {
-        await addCourse(formData).unwrap();
-
+        await addCourse(payload).unwrap();
         setIsAddOrEditCourseModalOpen(false);
       } else {
-        await updateCourse({ id: courseId, data: formData }).unwrap();
+        await updateCourse({ id: courseId, data: payload }).unwrap();
         setIsAddOrEditCourseModalOpen(false);
       }
     } catch (error) {
@@ -90,22 +145,18 @@ const AddOrEditCourse: React.FC<TAddOrEditCourseProps> = ({
     }
   };
 
-  const courseCategories = categories?.map((category) => ({
-    label: category.category,
-    value: category.category,
-  }));
   return (
     <Modal
       isModalOpen={isAddOrEditCourseModalOpen}
       setIsModalOpen={setIsAddOrEditCourseModalOpen}
-      heading={`${modalType === "add" ? "Add" : "Update"} Audio Book`}
+      heading={`${modalType === "add" ? "Add" : "Update"} Course`}
     >
       <div className="relative">
         {isSingleCourseDataLoading && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center backdrop-blur-[2px] bg-white/30 z-50">
-              <Loader size="lg" text="Please wait..." />
-            </div>
-          )}
+          <div className="absolute inset-0 flex flex-col items-center justify-center backdrop-blur-[2px] bg-white/30 z-50">
+            <Loader size="lg" text="Please wait..." />
+          </div>
+        )}
 
         <form
           onSubmit={handleSubmit(handleSubmitCourse)}
@@ -117,6 +168,7 @@ const AddOrEditCourse: React.FC<TAddOrEditCourseProps> = ({
               label="Category"
               options={courseCategories || []}
               error={errors.category}
+              value={formatCategory(watchedCategory)}
               {...register("category", {
                 required: "Category is required",
               })}
@@ -140,7 +192,7 @@ const AddOrEditCourse: React.FC<TAddOrEditCourseProps> = ({
               })}
             />
 
-            {/* Duration */}
+            {/* Course URL */}
             <TextInput
               label="Course URL"
               placeholder="Enter course URL"
@@ -150,7 +202,7 @@ const AddOrEditCourse: React.FC<TAddOrEditCourseProps> = ({
               })}
             />
 
-            {/* Single Cover Image Upload */}
+            {/* Cover Image Upload */}
             <FileUploadInput
               label="Cover Image"
               placeholder="Upload book cover image"
