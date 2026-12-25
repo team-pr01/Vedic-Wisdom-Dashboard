@@ -1,6 +1,7 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useForm } from "react-hook-form";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   useAddProductMutation,
   useGetSingleProductByIdQuery,
@@ -12,9 +13,12 @@ import Modal from "../../../Reusable/Modal/Modal";
 import Loader from "../../../Reusable/Loader/Loader";
 import TextInput from "../../../Reusable/TextInput/TextInput";
 import SelectDropdown from "../../../Reusable/SelectDropdown/SelectDropdown";
-import Textarea from "../../../Reusable/TextArea/TextArea";
 import FileUploadInput from "../../../Reusable/FileUploadInput/FileUploadInput";
 import Button from "../../../Reusable/Button/Button";
+import ReactQuill from "react-quill-new";
+import "react-quill-new/dist/quill.snow.css";
+import Textarea from "../../../Reusable/TextArea/TextArea";
+import { X } from "lucide-react";
 
 type TFormData = {
   name: string;
@@ -25,6 +29,8 @@ type TFormData = {
   discountedPrice: string;
   rating?: string;
   soldCount?: string;
+  status: string;
+  rejectionReason?: string;
   files?: any;
 };
 
@@ -36,6 +42,13 @@ type TAddOrEditProductProps = {
   productId?: string;
   categories: TCategories[];
 };
+
+const STATUS_OPTIONS = [
+  { label: "Pending", value: "pending" },
+  { label: "Approved", value: "approved" },
+  { label: "Rejected", value: "rejected" },
+];
+
 const AddOrEditProduct: React.FC<TAddOrEditProductProps> = ({
   isAddOrEditProductModalOpen,
   setIsAddOrEditProductModalOpen,
@@ -45,7 +58,14 @@ const AddOrEditProduct: React.FC<TAddOrEditProductProps> = ({
   categories,
 }) => {
   const { data, isLoading: isSingleProductLoading } =
-    useGetSingleProductByIdQuery(productId);
+    useGetSingleProductByIdQuery(productId, {
+      skip: modalType === "add" || !isAddOrEditProductModalOpen || !productId,
+    });
+
+  const [description, setDescription] = useState<string>("");
+  const [existingImages, setExistingImages] = useState<string[]>([]);
+  const [removedImages, setRemovedImages] = useState<string[]>([]);
+
   const [addProduct, { isLoading: isAdding }] = useAddProductMutation();
   const [updateProduct, { isLoading: isUpdating }] = useUpdateProductMutation();
 
@@ -54,52 +74,100 @@ const AddOrEditProduct: React.FC<TAddOrEditProductProps> = ({
     handleSubmit,
     reset,
     setValue,
+    watch,
     formState: { errors },
-  } = useForm<TFormData>();
+  } = useForm<TFormData>({
+    defaultValues: {
+      status: "pending",
+      rejectionReason: "",
+    },
+  });
+
+  const selectedStatus = watch("status");
 
   useEffect(() => {
     const singleProductData = data?.data || {};
     if (modalType === "edit" && singleProductData) {
-      setValue("name", singleProductData?.name);
-      setValue("category", singleProductData?.category);
-      setValue("description", singleProductData?.description);
-      setValue("priceCurrency", singleProductData?.priceCurrency);
-      setValue("basePrice", singleProductData?.basePrice);
-      setValue("discountedPrice", singleProductData?.discountedPrice);
-      setValue("rating", singleProductData?.rating);
-      setValue("soldCount", singleProductData?.soldCount);
+      setValue("name", singleProductData?.name || "");
+      setValue("category", singleProductData?.category || "");
+      setValue("priceCurrency", singleProductData?.priceCurrency || "");
+      setValue("basePrice", singleProductData?.basePrice || "");
+      setValue("discountedPrice", singleProductData?.discountedPrice || "");
+      setValue("rating", singleProductData?.rating || "");
+      setValue("soldCount", singleProductData?.soldCount || "");
+      setValue("status", singleProductData?.status || "pending");
+      setValue(
+        "rejectionReason",
+        singleProductData?.rejectionReason || ""
+      );
+      setDescription(singleProductData?.description || "");
+      setExistingImages(singleProductData?.imageUrls || []);
+      setRemovedImages([]);
     } else {
-      reset();
+      reset({ status: "pending", rejectionReason: "" });
+      setDescription("");
+      setExistingImages([]);
+      setRemovedImages([]);
     }
   }, [modalType, data, reset, setValue]);
 
-  const handleSubmitProduct = async (data: TFormData) => {
+  const handleRemoveExistingImage = (imageUrl: string) => {
+    setExistingImages((prev) => prev.filter((img) => img !== imageUrl));
+    setRemovedImages((prev) =>
+      prev.includes(imageUrl) ? prev : [...prev, imageUrl]
+    );
+  };
+
+  const handleSubmitProduct = async (formDataValues: TFormData) => {
     try {
       const formData = new FormData();
 
       // Basic Info
-      formData.append("name", data.name);
-      formData.append("category", data.category);
-      formData.append("description", data.description);
+      formData.append("name", formDataValues.name);
+      formData.append("category", formDataValues.category);
+      formData.append("description", description);
+      formData.append("status", formDataValues.status);
+
+      // Rejection Reason (only when rejected)
+      if (
+        formDataValues.status === "rejected" &&
+        formDataValues.rejectionReason?.trim()
+      ) {
+        formData.append(
+          "rejectionReason",
+          formDataValues.rejectionReason.trim()
+        );
+      }
 
       // Pricing
-      formData.append("priceCurrency", data.priceCurrency);
-      formData.append("basePrice", data.basePrice.toString());
-      if (data.discountedPrice) {
-        formData.append("discountedPrice", data.discountedPrice.toString());
+      formData.append("priceCurrency", formDataValues.priceCurrency);
+      formData.append("basePrice", formDataValues.basePrice.toString());
+      if (formDataValues.discountedPrice) {
+        formData.append(
+          "discountedPrice",
+          formDataValues.discountedPrice.toString()
+        );
       }
 
       // Statistics
-      if (data.rating) {
-        formData.append("rating", data.rating);
+      if (formDataValues.rating) {
+        formData.append("rating", String(formDataValues.rating));
       }
-      if (data.soldCount) {
-        formData.append("soldCount", data.soldCount.toString());
+      if (formDataValues.soldCount) {
+        formData.append("soldCount", formDataValues.soldCount.toString());
       }
 
-      // Multiple Images - Append all files
-      if (data.files && data.files.length > 0) {
-        Array.from(data.files).forEach((file: any) => {
+      // Existing images & removed images (for edit mode)
+      if (modalType === "edit") {
+        formData.append("existingImages", JSON.stringify(existingImages));
+        if (removedImages.length > 0) {
+          formData.append("removedImages", JSON.stringify(removedImages));
+        }
+      }
+
+      // Multiple New Images - Append all new files
+      if (formDataValues.files && formDataValues.files.length > 0) {
+        Array.from(formDataValues.files).forEach((file: any) => {
           formData.append("files", file);
         });
       }
@@ -109,12 +177,12 @@ const AddOrEditProduct: React.FC<TAddOrEditProductProps> = ({
         await addProduct(formData).unwrap();
         toast.success("Product added successfully");
         setIsAddOrEditProductModalOpen(false);
-        reset();
+        reset({ status: "pending", rejectionReason: "" });
       } else {
         await updateProduct({ id: productId, data: formData }).unwrap();
         toast.success("Product updated successfully");
         setIsAddOrEditProductModalOpen(false);
-        reset();
+        reset({ status: "pending", rejectionReason: "" });
       }
     } catch (error: any) {
       console.error("Error submitting product:", error);
@@ -126,11 +194,13 @@ const AddOrEditProduct: React.FC<TAddOrEditProductProps> = ({
     label: category.category,
     value: category.category,
   }));
+
   return (
     <Modal
       isModalOpen={isAddOrEditProductModalOpen}
       setIsModalOpen={setIsAddOrEditProductModalOpen}
-      heading={`${modalType === "add" ? "Add" : "Update"} Audio Book`}
+      heading={`${modalType === "add" ? "Add" : "Update"} Product`}
+      width="w-[90%] sm:w-[60%] lg:w-[50%]"
     >
       <div className="relative">
         {isSingleProductLoading && (
@@ -152,29 +222,54 @@ const AddOrEditProduct: React.FC<TAddOrEditProductProps> = ({
               {...register("name", { required: "Product name is required" })}
             />
 
-            {/* Category */}
-            <SelectDropdown
-              label="Category"
-              options={productCategories || []}
-              error={errors.category}
-              {...register("category", {
-                required: "Category is required",
-              })}
-            />
+            {/* Category & Status */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <SelectDropdown
+                label="Category"
+                options={productCategories || []}
+                error={errors.category}
+                {...register("category", {
+                  required: "Category is required",
+                })}
+              />
+
+              <SelectDropdown
+                label="Status"
+                options={STATUS_OPTIONS}
+                error={errors.status}
+                {...register("status", {
+                  required: "Status is required",
+                })}
+              />
+            </div>
+
+            {/* Rejection Reason (shown only when status is rejected) */}
+            {selectedStatus === "rejected" && (
+              <Textarea
+                label="Rejection Reason (Optional)"
+                placeholder="Enter reason for rejection..."
+                error={errors.rejectionReason}
+                {...register("rejectionReason")}
+                isRequired={false}
+              />
+            )}
 
             {/* Description */}
-            <Textarea
-              label="Description"
-              placeholder="Enter product description"
-              error={errors.description}
-              {...register("description", {
-                required: "Description is required",
-              })}
-            />
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                Description
+              </label>
+              <div className="mt-1">
+                <ReactQuill
+                  value={description}
+                  onChange={(val: string) => setDescription(val)}
+                  className="bg-white dark:bg-gray-700"
+                />
+              </div>
+            </div>
 
             {/* Price Information */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Currency */}
               <TextInput
                 label="Currency"
                 placeholder="Enter currency (e.g., ৳, $, €, £)"
@@ -184,7 +279,6 @@ const AddOrEditProduct: React.FC<TAddOrEditProductProps> = ({
                 })}
               />
 
-              {/* Base Price */}
               <TextInput
                 label="Base Price"
                 type="number"
@@ -199,7 +293,7 @@ const AddOrEditProduct: React.FC<TAddOrEditProductProps> = ({
 
             {/* Discounted Price */}
             <TextInput
-              label="Discounted Price (Optional)"
+              label="Discounted Price"
               type="number"
               placeholder="Enter discounted price"
               error={errors.discountedPrice}
@@ -211,24 +305,28 @@ const AddOrEditProduct: React.FC<TAddOrEditProductProps> = ({
               })}
             />
 
-            {/* Rating */}
+            {/* Rating & Sold Count */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Rating - Dropdown */}
-              <SelectDropdown
-                label="Rating (Optional)"
-                options={[
-                  { label: "Select rating", value: "" },
-                  { label: "5", value: "5" },
-                  { label: "4", value: "4" },
-                  { label: "3", value: "3" },
-                  { label: "2", value: "2" },
-                  { label: "1", value: "1" },
-                ]}
+              <TextInput
+                label="Rating"
+                type="number"
+                step="0.1"
+                placeholder="Enter rating (1 - 5)"
                 error={errors.rating}
-                {...register("rating")}
+                {...register("rating", {
+                  valueAsNumber: true,
+                  required: "Rating is required",
+                  min: {
+                    value: 1,
+                    message: "Rating must be at least 1",
+                  },
+                  max: {
+                    value: 5,
+                    message: "Rating must be at most 5",
+                  },
+                })}
               />
 
-              {/* Sold Count */}
               <TextInput
                 label="Sold Count (Optional)"
                 type="number"
@@ -240,14 +338,15 @@ const AddOrEditProduct: React.FC<TAddOrEditProductProps> = ({
                     message: "Sold count must be greater than 0",
                   },
                 })}
+                isRequired={false}
               />
             </div>
 
-            {/* Product Images */}
+            {/* Product Images Upload */}
             <FileUploadInput
               label="Product Images"
               placeholder="Upload product images"
-              helpText="You can upload multiple images (Max 5MB each)"
+              helpText="Ratio must be 1:1"
               accept="image/*"
               multiple
               maxFiles={5}
@@ -262,7 +361,7 @@ const AddOrEditProduct: React.FC<TAddOrEditProductProps> = ({
                   fileType: (files) => {
                     if (files && files.length > 0) {
                       const invalidFiles = Array.from(files).filter(
-                        (file: any) => !file.type.startsWith("image/"),
+                        (file: any) => !file.type.startsWith("image/")
                       );
                       if (invalidFiles.length > 0) {
                         return "Please upload only image files";
@@ -273,7 +372,7 @@ const AddOrEditProduct: React.FC<TAddOrEditProductProps> = ({
                   fileSize: (files) => {
                     if (files && files.length > 0) {
                       const oversizedFiles = Array.from(files).filter(
-                        (file: any) => file.size > 5 * 1024 * 1024,
+                        (file: any) => file.size > 5 * 1024 * 1024
                       );
                       if (oversizedFiles.length > 0) {
                         return "Some files exceed 5MB size limit";
@@ -284,6 +383,37 @@ const AddOrEditProduct: React.FC<TAddOrEditProductProps> = ({
                 },
               })}
             />
+
+            {/* Existing Images (Edit Mode Only) */}
+            {modalType === "edit" && existingImages.length > 0 && (
+              <div>
+                <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Existing Images
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  {existingImages.map((imgUrl, index) => (
+                    <div
+                      key={`${imgUrl}-${index}`}
+                      className="relative w-20 h-20 rounded-lg overflow-hidden border border-neutral-200 group"
+                    >
+                      <img
+                        src={imgUrl}
+                        alt={`Product image ${index + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveExistingImage(imgUrl)}
+                        className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-red-600 transition-colors"
+                        aria-label="Remove image"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex gap-3 justify-end">

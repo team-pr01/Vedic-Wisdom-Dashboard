@@ -3,17 +3,19 @@ import { baseApi } from "../../API/baseApi";
 
 const productsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getAllProducts: builder.query({
+    getAllProductsForAdmin: builder.query({
       query: ({
         skip,
         limit,
         keyword,
-        category
+        category,
+        status
       }: {
         keyword?: string;
         limit?: number;
         skip?: number;
-        category?: string
+        category?: string;
+        status?: string;
       } = {}) => {
         const params = new URLSearchParams();
 
@@ -21,9 +23,10 @@ const productsApi = baseApi.injectEndpoints({
         if (typeof limit === "number") params.append("limit", limit.toString());
         if (typeof skip === "number") params.append("skip", skip.toString());
         if (category) params.append("category", category);
+        if (status) params.append("status", status);
 
         return {
-          url: `/product?${params.toString()}`,
+          url: `/product/admin?${params.toString()}`,
           method: "GET",
           credentials: "include",
         };
@@ -72,7 +75,7 @@ const productsApi = baseApi.injectEndpoints({
 });
 
 export const {
-  useGetAllProductsQuery,
+  useGetAllProductsForAdminQuery,
   useGetSingleProductByIdQuery,
   useAddProductMutation,
   useUpdateProductMutation,

@@ -1,0 +1,1 @@
+export const frontendWebsiteUrl = `https://vedic-wisdom-virid.vercel.app`;

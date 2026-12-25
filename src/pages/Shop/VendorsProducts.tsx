@@ -7,7 +7,6 @@ import { useDeleteProductMutation } from "../../redux/Features/Shop/productsApi"
 import toast from "react-hot-toast";
 import type { TProduct } from "../../types/product.types";
 import Table from "../../components/Reusable/Table/Table";
-import ProductDetails from "../../components/ShopPage/ProductsSection/ProductDetails/ProductDetails";
 import DeleteConfirmationModal from "../../components/Reusable/DeleteConfirmationModal/DeleteConfirmationModal";
 import { ArrowLeft, Eye } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -21,8 +20,6 @@ const VendorsProducts = () => {
   const [keyword, setKeyword] = useState<string>("");
   const [category, setCategory] = useState<string>("");
   const [previewImage, setPreviewImage] = useState<string | null>(null);
-  const [isProductDetailsModalOpen, setIsProductDetailsModalOpen] =
-    useState<boolean>(false);
   const [showDeleteConfirmationModal, setShowDeleteConfirmationModal] =
     useState<boolean>(false);
   const [productId, setProductId] = useState<string | null>(null);
@@ -133,10 +130,6 @@ const VendorsProducts = () => {
     actions: (
       <button
         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-primary-10 bg-primary-10/10 rounded-lg hover:bg-primary-10/20 transition-colors cursor-pointer"
-        onClick={() => {
-          setProductId(item._id);
-          setIsProductDetailsModalOpen(true);
-        }}
       >
         <Eye size={14} />
         View Details
@@ -206,14 +199,6 @@ const VendorsProducts = () => {
             className="max-h-[90%] max-w-[90%] rounded-lg"
           />
         </div>
-      )}
-
-      {isProductDetailsModalOpen && (
-        <ProductDetails
-          isProductDetailsModalOpen={isProductDetailsModalOpen}
-          setIsProductDetailsModalOpen={setIsProductDetailsModalOpen}
-          productId={productId as string}
-        />
       )}
 
       {showDeleteConfirmationModal && (

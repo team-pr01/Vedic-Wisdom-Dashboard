@@ -165,7 +165,7 @@ const Vendors = () => {
   return (
     <div>
       <Table<any>
-        title={`Vendors (${vendors?.length || 0})`}
+        title={`Vendors (${data?.data?.meta?.filteredTotal || 0})`}
         description="Manage all the vendors here."
         theads={vendorTheads}
         data={vendorTableData}

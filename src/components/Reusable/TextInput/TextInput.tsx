@@ -7,6 +7,7 @@ interface TextInputProps {
   name: string;
   placeholder?: string;
   type?: string;
+  step?: string;
   error?: FieldError | any| Merge<FieldError, FieldErrorsImpl<any>>;
   value?: string;
   onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -23,6 +24,7 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
       name,
       placeholder = "",
       type = "text",
+      step,
       error,
       defaultValue,
       isDisabled = false,
@@ -50,6 +52,7 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
           id={name}
           name={name}
           type={type}
+          step={step}
           placeholder={placeholder}
           defaultValue={defaultValue}
           ref={ref}

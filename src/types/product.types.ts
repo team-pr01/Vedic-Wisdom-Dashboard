@@ -11,6 +11,7 @@ export type TProduct = {
   basePrice: number;
   discountedPrice?: number;
   totalClicks?: number;
+  status : "pending" | "approved" | "rejected";
   addedBy: string;
   createdAt?: string;
   updatedAt?: string;
