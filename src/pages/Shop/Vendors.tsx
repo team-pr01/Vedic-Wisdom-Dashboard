@@ -4,9 +4,11 @@ import Table from "../../components/Reusable/Table/Table";
 import { ExternalLink, Eye } from "lucide-react";
 import { useGetAllVendorsQuery } from "../../redux/Features/Shop/vendorApi";
 import type { TVendor } from "../../types/vendor.types";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { MdProductionQuantityLimits } from "react-icons/md";
 
 const Vendors = () => {
+  const navigate = useNavigate();
   const [page, setPage] = useState<number>(1);
   const [limit, setLimit] = useState<number>(10);
   const skip = (page - 1) * limit;
@@ -162,6 +164,16 @@ const Vendors = () => {
     setKeyword(k);
   };
 
+    const vendorActions: any[] = [
+      {
+        label: "View Products",
+        icon: <MdProductionQuantityLimits className="inline mr-2 size-4" />,
+        onClick: (row: any) => {
+          navigate(`/dashboard/vendor-products/${row?._id}`);
+        },
+      },
+    ];
+
   return (
     <div>
       <Table<any>
@@ -177,6 +189,7 @@ const Vendors = () => {
         limit={limit}
         setLimit={setLimit}
         children={children}
+        actions={vendorActions}
       />
     </div>
   );

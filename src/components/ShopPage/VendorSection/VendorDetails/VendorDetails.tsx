@@ -27,6 +27,7 @@ import toast from "react-hot-toast";
 import { formatDate } from "../../../../utils/formatDate";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import SuspendVendorModal from "../SuspendVendorModal/SuspendVendorModal";
+import RejectVendorModal from "../RejectVendorModal/RejectVendorModal";
 
 const VendorDetails = () => {
   const navigate = useNavigate();
@@ -39,7 +40,9 @@ const VendorDetails = () => {
 
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isSuspendVendorModalOpen, setIsSuspendVendorModalOpen] =
-    useState(false);
+    useState<boolean>(false);
+  const [isRejectVendorModalOpen, setIsRejectVendorModalOpen] =
+    useState<boolean>(false);
 
   const getStatusConfig = (status?: string) => {
     switch (status) {
@@ -397,6 +400,33 @@ const VendorDetails = () => {
               </div>
             )}
 
+          {/* Rejection Details */}
+          {vendorDetails.status === "rejected" &&
+            vendorDetails?.rejectionReason && (
+              <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
+                <div className="flex items-start gap-3">
+                  <AlertCircle size={20} className="text-red-500 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-semibold text-red-700">
+                      Rejection Reason
+                    </p>
+                    <p className="text-sm text-red-600 mt-1">
+                      {vendorDetails?.rejectionReason}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+          {/* Rejection Reason Modal */}
+          {isRejectVendorModalOpen && (
+            <RejectVendorModal
+              isRejectVendorModalOpen={isRejectVendorModalOpen}
+              setIsRejectVendorModalOpen={setIsRejectVendorModalOpen}
+              vendorId={id as string}
+            />
+          )}
+
           {/* Suspension Reason Modal */}
           {isSuspendVendorModalOpen && (
             <SuspendVendorModal
@@ -418,7 +448,7 @@ const VendorDetails = () => {
             <Button
               label="Reject"
               variant="secondary"
-              onClick={() => handleUpdateVendorStatus("rejected")}
+              onClick={() => setIsRejectVendorModalOpen(true)}
               isLoading={isUpdatingStatus}
               className="flex-1 border-red-500 text-red-500 hover:bg-red-50"
             />

@@ -14,6 +14,8 @@ import Category from "../../components/Shared/Category/Category";
 import { useGetAllCategoriesByAreaNameQuery } from "../../redux/Features/Categories/categoriesApi";
 import AddOrEditProduct from "../../components/ShopPage/ProductsSection/AddOrEditProduct/AddOrEditProduct";
 import { frontendWebsiteUrl } from "../../constants/frontendWebsiteUrl";
+import { MdOutlineReportProblem } from "react-icons/md";
+import ProductReports from "../../components/ShopPage/ProductsSection/ProductReports/ProductReports";
 
 const Products = () => {
   const [page, setPage] = useState<number>(1);
@@ -28,6 +30,10 @@ const Products = () => {
     useState<boolean>(false);
   const [showDeleteConfirmationModal, setShowDeleteConfirmationModal] =
     useState<boolean>(false);
+  const [isViewReportsModalOpen, setIsViewReportsModalOpen] =
+    useState<boolean>(false);
+  const [productReports, setProductReports] =
+    useState<any>([]);
   const [productId, setProductId] = useState<string | null>(null);
 
   const { data, isLoading, isFetching } = useGetAllProductsForAdminQuery({
@@ -99,6 +105,7 @@ const Products = () => {
 
     return {
       _id: item._id,
+      reports: item.reports,
 
       sl: index + 1,
 
@@ -235,6 +242,17 @@ const Products = () => {
     setPage(1);
   };
 
+  const productActions: any[] = [
+  {
+    label: "View Reports",
+    icon: <MdOutlineReportProblem className="inline mr-2 size-4" />,
+    onClick: (row: any) => {
+      setProductReports(row?.reports)
+      setIsViewReportsModalOpen(true)
+    },
+  },
+];
+
   return (
     <div>
       <Table<any>
@@ -260,6 +278,7 @@ const Products = () => {
           setProductId(row?._id);
           setShowDeleteConfirmationModal(true);
         }}
+        actions={productActions}
       />
 
       {/* Image Preview Modal */}
@@ -284,6 +303,14 @@ const Products = () => {
           setModalType={setModalType}
           productId={productId as string}
           categories={categories?.data || []}
+        />
+      )}
+
+      {isViewReportsModalOpen && (
+        <ProductReports
+          isModalOpen={isViewReportsModalOpen}
+          setIsModalOpen={setIsViewReportsModalOpen}
+          reports={productReports}
         />
       )}
 

@@ -17,7 +17,6 @@ import Ayurveda from "../pages/Ayurveda/Ayurveda";
 import Emergency from "../pages/Emergency/Emergency";
 import News from "../pages/News/News";
 import Vastu from "../pages/Vastu/Vastu";
-import Shop from "../pages/Shop/Shop";
 import VendorDetails from "../components/ShopPage/VendorSection/VendorDetails/VendorDetails";
 import VendorsProducts from "../pages/Shop/VendorsProducts";
 import UserDetails from "../pages/Users/UserDetails";
@@ -33,6 +32,8 @@ import Chat from "../pages/Chat/Chat";
 import Quiz from "../pages/Quiz/Quiz";
 import DataCenter from "../pages/DataCenter/DataCenter";
 import Projects from "../pages/Projects/Projects";
+import Products from "../pages/Shop/Products";
+import Vendors from "../pages/Shop/Vendors";
 
 export const router = createBrowserRouter([
   {
@@ -115,9 +116,14 @@ export const router = createBrowserRouter([
         path: "vastu",
         element: <Vastu />,
       },
+      
       {
-        path: "shop",
-        element: <Shop />,
+        path: "shop/products",
+        element: <Products />,
+      },
+      {
+        path: "shop/vendors",
+        element: <Vendors />,
       },
       {
         path: "vendor/:id",
