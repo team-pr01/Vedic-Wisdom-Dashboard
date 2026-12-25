@@ -16,6 +16,7 @@ import {
   Clock,
   Lock,
   Briefcase,
+  FileText,
 } from "lucide-react";
 import { formatDate } from "../../utils/formatDate";
 import Button from "../../components/Reusable/Button/Button";
@@ -57,7 +58,7 @@ const Job = () => {
 
   // Calculate counts by status from frontend
   const jobs = data?.data?.jobs || [];
-  
+
   const counts = {
     pending: jobs.filter((job: TJob) => job.status === "pending").length,
     active: jobs.filter((job: TJob) => job.status === "active").length,
@@ -71,41 +72,36 @@ const Job = () => {
       title: "Total Jobs",
       count: counts.total,
       icon: Briefcase,
-      bgColor: "bg-blue-50",
-      textColor: "text-blue-600",
-      iconColor: "text-blue-500",
+      iconColor: "text-blue-600",
+      iconBg: "bg-blue-50",
     },
     {
       title: "Pending",
       count: counts.pending,
       icon: Clock,
-      bgColor: "bg-yellow-50",
-      textColor: "text-yellow-600",
-      iconColor: "text-yellow-500",
+      iconColor: "text-amber-600",
+      iconBg: "bg-amber-50",
     },
     {
       title: "Active",
       count: counts.active,
       icon: CheckCircle,
-      bgColor: "bg-green-50",
-      textColor: "text-green-600",
-      iconColor: "text-green-500",
+      iconColor: "text-emerald-600",
+      iconBg: "bg-emerald-50",
     },
     {
       title: "Rejected",
       count: counts.rejected,
       icon: XCircle,
-      bgColor: "bg-red-50",
-      textColor: "text-red-600",
-      iconColor: "text-red-500",
+      iconColor: "text-red-600",
+      iconBg: "bg-red-50",
     },
     {
       title: "Closed",
       count: counts.closed,
       icon: Lock,
-      bgColor: "bg-gray-50",
-      textColor: "text-gray-600",
-      iconColor: "text-gray-500",
+      iconColor: "text-neutral-500",
+      iconBg: "bg-neutral-100",
     },
   ];
 
@@ -171,9 +167,9 @@ const Job = () => {
               : "Internship";
 
     const locationParts = [
-      job.location.city,
-      job.location.state,
-      job.location.country,
+      job.company.location.city,
+      job.company.location.state,
+      job.company.location.country,
     ].filter(Boolean);
     const locationText =
       locationParts.length > 0 ? locationParts.join(", ") : "—";
@@ -188,10 +184,7 @@ const Job = () => {
           <p className="font-medium text-neutral-10 font-Inter line-clamp-2">
             {job?.title}
           </p>
-          <p className="text-xs text-neutral-45 mt-1">
-            {(job?.hiringType === "company" && job?.company?.name) ||
-              (job?.hiringType === "individual" && job?.individual?.fullName)}
-          </p>
+          <p className="text-xs text-neutral-45 mt-1">{job?.company?.name}</p>
         </div>
       ),
 
@@ -206,18 +199,10 @@ const Job = () => {
 
       salary: (
         <div className="flex flex-col">
-          {job?.salary.type === "paid" ? (
-            <>
-              <span className="text-sm font-medium text-green-600">
-                {job?.salary.currency} {job.salary.minimum} -{" "}
-                {job.salary.maximum}
-              </span>
-            </>
-          ) : (
-            <span className="text-sm font-medium text-yellow-500 capitalize">
-              {job?.salary.type}
-            </span>
-          )}
+          <span className="">
+            {job?.salary.currency}
+            {job.salary.minimum} - {job.salary.maximum}
+          </span>
         </div>
       ),
       applicationCount: (
@@ -225,7 +210,7 @@ const Job = () => {
           to={`/dashboard/job/applications/${job?._id}`}
           className={`text-primary-10 underline`}
         >
-          {job?.applicationCount || 0}
+          {job?.applications?.length || 0}
         </Link>
       ),
 
@@ -260,7 +245,7 @@ const Job = () => {
             }`}
           >
             {job?.applicationDeadline
-              ? formatDate(job?.applicationDeadline)
+              ? formatDate(job?.applicationDeadline as string)
               : "—"}
           </span>
         </div>
@@ -347,6 +332,13 @@ const Job = () => {
 
   const jobActions: any[] = [
     {
+      label: "Applications",
+      icon: <FileText className="inline mr-2 size-4" />,
+      onClick: (row: any) => {
+        navigate(`/dashboard/job/applications/${row?._id}`);
+      },
+    },
+    {
       label: "Accept Job",
       icon: <CheckCircle className="inline mr-2 size-4 text-green-500" />,
       onClick: (row: any) => {
@@ -379,27 +371,21 @@ const Job = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
         {overviewCards.map((card, index) => {
           const Icon = card.icon;
+
           return (
             <div
               key={index}
-              className={`${card.bgColor} rounded-xl p-4 border border-neutral-50 hover:shadow-md transition-shadow cursor-pointer`}
-              onClick={() => {
-                if (card.title !== "Total Jobs") {
-                  setStatus(card.title.toLowerCase());
-                } else {
-                  setStatus("");
-                }
-              }}
+              className="rounded-xl p-4 bg-white border border-neutral-55"
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-neutral-45 mb-1">{card.title}</p>
-                  <p className={`text-2xl font-bold ${card.textColor}`}>
+                  <p className="text-sm text-neutral-500 mb-1">{card.title}</p>
+                  <p className="text-2xl font-bold text-neutral-900">
                     {card.count}
                   </p>
                 </div>
-                <div className={`p-2 rounded-lg bg-white/50`}>
-                  <Icon size={24} className={card.iconColor} />
+                <div className={`p-2 rounded-lg ${card.iconBg}`}>
+                  <Icon size={22} className={card.iconColor} />
                 </div>
               </div>
             </div>

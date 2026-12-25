@@ -23,7 +23,7 @@ const jobApi = baseApi.injectEndpoints({
         if (status) params.append("status", status);
 
         return {
-          url: `/job?${params.toString()}`,
+          url: `/job/admin?${params.toString()}`,
           method: "GET",
           credentials: "include",
         };

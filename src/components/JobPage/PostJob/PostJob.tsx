@@ -1,3 +1,4 @@
+/* eslint-disable no-case-declarations */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable react-hooks/incompatible-library */
 import { useForm } from "react-hook-form";
@@ -16,16 +17,23 @@ import {
 import toast from "react-hot-toast";
 import {
   experienceLevelOptions,
-  hiringTypes,
   jobTypeOptions,
   salaryTypeOptions,
   workModeOptions,
 } from "../../../constants/jobFilters";
 import Loader from "../../Reusable/Loader/Loader";
+import FileUploadInput from "../../Reusable/FileUploadInput/FileUploadInput";
+import { ArrowLeft, X } from "lucide-react";
 
 const PostJob = () => {
   const { jobId } = useParams();
   const navigate = useNavigate();
+
+  const [currentStep, setCurrentStep] = useState(1);
+  const [companyLogo, setCompanyLogo] = useState<File | null>(null);
+  const [country, setCountry] = useState<any>(null);
+  const [state, setState] = useState<any>(null);
+  const [city, setCity] = useState<any>(null);
   const [selectedCountry, setSelectedCountry] = useState<string>("");
   const [selectedState, setSelectedState] = useState<string>("");
 
@@ -34,104 +42,106 @@ const PostJob = () => {
     handleSubmit,
     watch,
     setValue,
+    trigger,
+    setError,
     formState: { errors },
-  } = useForm<any>();
+  } = useForm<any>({
+    defaultValues: {
+      paidType: "paid",
+      jobType: "",
+      mode: "",
+      educationLevel: "",
+      experienceLevel: "",
+      termsAccepted: true,
+      requiredSkills: [],
+      responsibilities: [],
+      qualifications: [],
+    },
+  });
 
   const { data, isLoading: isSingleJobDataLoading } =
-    useGetSingleJobByIdQuery(jobId);
+    useGetSingleJobByIdQuery(jobId, { skip: !jobId });
 
   useEffect(() => {
     const singleJobData = data?.data || {};
-    console.log(singleJobData);
-    if (jobId) {
-      setValue("title", singleJobData?.title);
-      setValue("experienceLevel", singleJobData?.experienceLevel);
-      setValue("description", singleJobData?.description);
-      setValue("jobType", singleJobData?.jobType);
-      setValue("workMode", singleJobData?.workMode);
-      setValue("hiringType", singleJobData?.hiringType);
+    if (jobId && singleJobData) {
+      setValue("jobTitle", singleJobData?.title || "");
+      setValue("jobDescription", singleJobData?.description || "");
+      setValue("jobType", singleJobData?.jobType || "");
+      setValue("mode", singleJobData?.workMode || "");
+      setValue("educationLevel", singleJobData?.educationLevel || "");
+      setValue("experienceLevel", singleJobData?.experienceLevel || "");
+      setValue("requiredSkills", singleJobData?.requiredSkills || []);
+      setValue("responsibilities", singleJobData?.responsibilities || []);
+      setValue("qualifications", singleJobData?.qualifications || []);
+      setValue(
+        "applicationDeadline",
+        singleJobData?.applicationDeadline
+          ? new Date(singleJobData.applicationDeadline)
+              .toISOString()
+              .split("T")[0]
+          : ""
+      );
+      setValue("vacancies", singleJobData?.vacancy || "");
+      setValue("currency", singleJobData?.salary?.currency || "");
+      setValue("minimum", singleJobData?.salary?.minimum || "");
+      setValue("maximum", singleJobData?.salary?.maximum || "");
+      setValue("paidType", singleJobData?.salary?.type || "paid");
 
-      // If hiring type is company
-      if (singleJobData?.hiringType === "company") {
-        const company = singleJobData.company;
+      // Company
+      const company = singleJobData.company || {};
+      setValue("companyName", company?.name || "");
+      setValue("companyAddress", company?.location?.address || "");
+      setValue("contactNumber", company?.phoneNumber || "");
+      setValue("officialEmail", company?.email || "");
+      setValue("website", company?.website || "");
+      setValue("facebook", company?.socialMedia?.facebook || "");
+      setValue("instagram", company?.socialMedia?.instagram || "");
+      setValue("linkedin", company?.socialMedia?.linkedin || "");
 
-        setValue("companyName", company?.name);
-        setValue("companyDescription", company?.description);
-        setValue("companyWebsite", company?.website);
+      setCountry({ label: company?.location?.country || "" });
+      setState({ label: company?.location?.state || "" });
+      setCity({ label: company?.location?.city || "" });
 
-        // Location
-        setValue("companyCity", company?.location?.city);
-        setValue("companyState", company?.location?.state);
-        setValue("companyCountry", company?.location?.country);
-
-        // Contact
-        setValue("companyPhoneNumber", company?.phoneNumber);
-        setValue("companyEmail", company?.email);
-
-        // Social Media
-        setValue("facebook", company?.socialMedia?.facebook);
-        setValue("instagram", company?.socialMedia?.instagram);
-        setValue("linkedin", company?.socialMedia?.linkedin);
-      }
-      // If hiring type is individual
-      if (singleJobData?.hiringType === "individual") {
-        const individual = singleJobData.individual;
-
-        setValue("individualFullName", individual?.fullName);
-        setValue("individualPhoneNumber", individual?.phoneNumber);
-        setValue("individualEmail", individual?.email);
-        setValue("individualAddress", individual?.address);
-        setValue("individualIdentityNumber", individual?.identityNumber);
-      }
-
-      setValue("salaryType", singleJobData?.salary?.type || "");
-      setValue("currency", singleJobData?.salary?.currency);
-      setValue("minimum", singleJobData?.salary?.minimum);
-      setValue("maximum", singleJobData?.salary?.maximum);
-      setValue("city", singleJobData?.location?.city);
-      setValue("state", singleJobData?.location?.state);
-      setValue("country", singleJobData?.location?.country);
-      setValue("requiredSkills", singleJobData?.requiredSkills);
-      setValue("responsibilities", singleJobData?.responsibilities);
-      setValue("applicationDeadline", singleJobData?.applicationDeadline);
-      setValue("vacancy", singleJobData?.vacancy);
-
-      setSelectedCountry(singleJobData?.location?.country);
-      setSelectedState(singleJobData?.location?.state);
+      // Top-level job location
+      setSelectedCountry(singleJobData?.location?.country || "");
+      setSelectedState(singleJobData?.location?.state || "");
+      setValue("country", singleJobData?.location?.country || "");
+      setValue("state", singleJobData?.location?.state || "");
+      setValue("city", singleJobData?.location?.city || "");
     }
   }, [jobId, setValue, data]);
 
-  const hiringType = watch("hiringType");
-  const salaryType = watch("salaryType");
+  const paidType = watch("paidType");
+  const responsibilities: string[] = watch("responsibilities") || [];
+  const requiredSkills: string[] = watch("requiredSkills") || [];
+  const qualifications: string[] = watch("qualifications") || [];
 
-  // Country options
+  const [input, setInput] = useState("");
+  const [skillInput, setSkillInput] = useState("");
+  const [qualificationInput, setQualificationInput] = useState("");
+
+  // Country/State/City options
   const countryOptions = Country.getAllCountries().map((c: any) => ({
     label: c.name,
     value: c.isoCode,
   }));
 
-  // State options (based on selected country)
   const stateOptions = State.getStatesOfCountry(selectedCountry).map((s) => ({
     label: s.name,
     value: s.isoCode,
   }));
 
-  // City options (based on selected state)
   const cityOptions = City.getCitiesOfState(selectedCountry, selectedState).map(
     (c: any) => ({
       label: c.name,
       value: c.name,
-    }),
+    })
   );
 
-  const responsibilities = watch("responsibilities") || [];
-  const requiredSkills = watch("requiredSkills") || [];
-  const [input, setInput] = useState("");
-  const [skillInput, setSkillInput] = useState("");
-
+  // Tag handlers
   const handleAddTag = (value: string) => {
     const trimmed = value.trim();
-
     if (trimmed && !responsibilities.includes(trimmed)) {
       setValue("responsibilities", [...responsibilities, trimmed]);
     }
@@ -140,13 +150,12 @@ const PostJob = () => {
   const handleRemoveTag = (tagToRemove: string) => {
     setValue(
       "responsibilities",
-      responsibilities.filter((tag: string) => tag !== tagToRemove),
+      responsibilities.filter((tag: string) => tag !== tagToRemove)
     );
   };
 
   const handleAddSkill = (value: string) => {
     const trimmed = value.trim();
-
     if (trimmed && !requiredSkills.includes(trimmed)) {
       setValue("requiredSkills", [...requiredSkills, trimmed]);
     }
@@ -155,63 +164,170 @@ const PostJob = () => {
   const handleRemoveSkill = (tagToRemove: string) => {
     setValue(
       "requiredSkills",
-      requiredSkills.filter((tag: string) => tag !== tagToRemove),
+      requiredSkills.filter((tag: string) => tag !== tagToRemove)
+    );
+  };
+
+  const handleAddQualification = (value: string) => {
+    const trimmed = value.trim();
+    if (trimmed && !qualifications.includes(trimmed)) {
+      setValue("qualifications", [...qualifications, trimmed]);
+    }
+  };
+
+  const handleRemoveQualification = (tagToRemove: string) => {
+    setValue(
+      "qualifications",
+      qualifications.filter((tag: string) => tag !== tagToRemove)
     );
   };
 
   const [postJob, { isLoading }] = usePostJobMutation();
   const [updateJob, { isLoading: isUpdating }] = useUpdateJobMutation();
 
-  // Function to post or update job
-  const handleSubmitJob = async (data: any) => {
+  const totalSteps = 2;
+  const steps = [
+    { number: 1, label: "Company Info" },
+    { number: 2, label: "Job Details" },
+  ];
+
+  // Validate current step before proceeding
+  const validateStep = async (step: number): Promise<boolean> => {
+    switch (step) {
+      case 1:
+        return await trigger([
+          "companyName",
+          "companyAddress",
+          "contactNumber",
+          "officialEmail",
+        ]);
+      case 2:
+        const isBasicValid = await trigger([
+          "jobTitle",
+          "paidType",
+          "jobType",
+          "mode",
+          "currency",
+          "minimum",
+          "maximum",
+          "experienceLevel",
+          "jobDescription",
+          "requiredSkills",
+          "applicationDeadline",
+          "vacancies",
+        ]);
+
+        const hasSkills = (watch("requiredSkills") || []).length > 0;
+        const hasResponsibilities =
+          (watch("responsibilities") || []).length > 0;
+        const hasQualifications = (watch("qualifications") || []).length > 0;
+
+        if (!hasSkills) {
+          setError("requiredSkills", {
+            message: "At least one skill is required",
+          });
+        }
+        if (!hasResponsibilities) {
+          setError("responsibilities", {
+            message: "At least one responsibility is required",
+          });
+        }
+        if (!hasQualifications) {
+          setError("qualifications", {
+            message: "At least one qualification is required",
+          });
+        }
+        return (
+          isBasicValid && hasSkills && hasResponsibilities && hasQualifications
+        );
+      default:
+        return true;
+    }
+  };
+
+ const handleNextStep = async (e?: React.MouseEvent) => {
+  e?.preventDefault();
+  e?.stopPropagation();
+
+  const isValid = await validateStep(currentStep);
+  if (!isValid) return;
+
+  setCurrentStep((prev) => prev + 1);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+
+  const handlePrevStep = () => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const onSubmit = async (data: any) => {
+    if (currentStep !== totalSteps) return;
     try {
       const formData = new FormData();
 
-      formData.append("title", data.title);
-      formData.append("experienceLevel", data.experienceLevel);
-      formData.append("description", data.description);
-      formData.append("jobType", data.jobType);
-      formData.append("workMode", data.workMode);
-      formData.append("hiringType", data.hiringType);
-      formData.append("salary[type]", data.salaryType);
-      formData.append("salary[currency]", data.currency);
-      if (data.minimum !== undefined && data.minimum !== null) {
-        formData.append("salary[minimum]", String(data.minimum));
-      }
+      // 1. Basic Job Details
+      formData.append("title", data.jobTitle);
+      formData.append("description", data.jobDescription);
 
-      if (data.maximum !== undefined && data.maximum !== null) {
-        formData.append("salary[maximum]", String(data.maximum));
-      }
-      formData.append("location[city]", data.city);
-      formData.append("location[state]", data.state);
-      formData.append("location[country]", data.country);
-      formData.append("requiredSkills", data.requiredSkills);
-      formData.append("responsibilities", data.responsibilities);
-      formData.append("applicationDeadline", data.applicationDeadline);
-      formData.append("vacancy", data.vacancy);
+      const jobTypeMap: any = {
+        "Full-Time": "fullTime",
+        "Part-Time": "partTime",
+        Contract: "contractual",
+        Internship: "internship",
+      };
+      formData.append("jobType", jobTypeMap[data.jobType] || data.jobType || "fullTime");
 
-      // For company
-      formData.append("company[name]", data.companyName);
-      formData.append("company[description]", data.companyDescription);
-      formData.append("company[location][city]", data.companyCity);
-      formData.append("company[location][state]", data.companyState);
-      formData.append("company[location][country]", data.companyCountry);
-      formData.append("company[phoneNumber]", data.companyPhoneNumber);
-      formData.append("company[email]", data.companyEmail);
-      formData.append("company[website]", data.companyWebsite);
-      formData.append("company[socialMedia][facebook]", data.facebook);
-      formData.append("company[socialMedia][instagram]", data.instagram);
-      formData.append("company[socialMedia][linkedin]", data.linkedin);
-
-      // For individual
-      formData.append("individual[fullName]", data.individualFullName);
-      formData.append("individual[phoneNumber]", data.individualPhoneNumber);
-      formData.append("individual[email]", data.individualEmail);
-      formData.append("individual[address]", data.individualAddress);
+      formData.append("workMode", (data.mode || "").toLowerCase());
+      formData.append("educationLevel", data.educationLevel || "");
+      formData.append("experienceLevel", data.experienceLevel || "");
+      formData.append("requiredSkills", JSON.stringify(data.requiredSkills || []));
       formData.append(
-        "individual[identityNumber]",
-        data.individualIdentityNumber,
+        "responsibilities",
+        JSON.stringify(data.responsibilities || [])
       );
+      formData.append(
+        "qualifications",
+        JSON.stringify(data.qualifications || [])
+      );
+      formData.append("applicationDeadline", data.applicationDeadline);
+      formData.append("vacancy", data.vacancies);
+
+      // 3. Salary
+      const salary = {
+        type: data.paidType || "paid",
+        minimum: Number(data.minimum || 0),
+        maximum: Number(data.maximum || 0),
+        currency: data.currency || "BDT",
+      };
+      formData.append("salary", JSON.stringify(salary));
+
+      // 4. Company
+      const company = {
+        name: data.companyName,
+        phoneNumber: data.contactNumber,
+        email: data.officialEmail,
+        website: data.website || "",
+        socialMedia: {
+          facebook: data.facebook || "",
+          instagram: data.instagram || "",
+          linkedin: data.linkedin || "",
+        },
+        location: {
+          address: data.companyAddress || "N/A",
+          city: city?.label || data.companyCity || "N/A",
+          state: state?.label || data.companyState || "N/A",
+          country: country?.label || data.companyCountry || "N/A",
+        },
+      };
+      formData.append("company", JSON.stringify(company));
+
+      // 5. File
+      if (companyLogo) {
+        formData.append("file", companyLogo);
+      }
 
       let response;
       if (jobId) {
@@ -219,30 +335,50 @@ const PostJob = () => {
       } else {
         response = await postJob(formData).unwrap();
       }
+
       if (response?.success) {
-        toast.success(response?.message);
+        toast.success(response?.message || "Job submitted successfully");
         navigate("/dashboard/job");
       }
     } catch (error: any) {
-      toast.error(error?.data?.message);
-      console.log(error);
+      toast.error(error?.data?.message || "Something went wrong");
+      console.error(error);
     }
   };
 
-  return (
-    <div className="max-w-175 mx-auto h-auto bg-white border border-primary-10/40 p-6 rounded-xl">
-      {isSingleJobDataLoading && <Loader />}
-      <form onSubmit={handleSubmit(handleSubmitJob)}>
-        {/* Hiring Type */}
-        <SelectDropdown
-          label="Hiring Type"
-          options={hiringTypes}
-          error={errors.hiringType}
-          {...register("hiringType")}
-        />
-
-        {hiringType === "company" && (
+  const renderStep = () => {
+    switch (currentStep) {
+      case 1:
+        return (
           <div className="space-y-4 mt-5">
+            {/* Company Logo */}
+            <FileUploadInput
+            name="logo"
+              label="Company Logo"
+              placeholder="Upload company logo"
+              accept="image/*"
+              maxSize={5}
+              helpText="Recommended size: 300x300px"
+              error={errors.file}
+              onChange={(e: any) => {
+                if (e.target.files && e.target.files[0]) {
+                  setCompanyLogo(e.target.files[0]);
+                }
+              }}
+            />
+            {companyLogo && (
+              <div className="flex items-center gap-2 text-xs text-neutral-600">
+                <span>{companyLogo.name}</span>
+                <button
+                  type="button"
+                  onClick={() => setCompanyLogo(null)}
+                  className="text-red-500"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            )}
+
             {/* Organization Name */}
             <TextInput
               label="Company Name"
@@ -253,40 +389,49 @@ const PostJob = () => {
               })}
             />
 
-            {/* Location Fields */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <TextInput
-                label="City"
-                placeholder="Enter city"
-                error={errors.companyCity}
-                {...register("companyCity", { required: "City is required" })}
-              />
+            {/* Address */}
+            <TextInput
+              label="Company Address"
+              placeholder="Enter company address"
+              error={errors.companyAddress}
+              {...register("companyAddress", {
+                required: "Company address is required",
+              })}
+            />
 
-              <TextInput
-                label="State"
-                placeholder="Enter state"
-                error={errors.companyState}
-                {...register("companyState", { required: "State is required" })}
-              />
-
-              <TextInput
+             {/* Country, State, City (Job Location) */}
+            <div className="grid grid-cols-3 gap-4">
+              <SelectDropdown
                 label="Country"
-                placeholder="Enter country"
-                error={errors.companyCountry}
-                {...register("companyCountry", {
-                  required: "Country is required",
-                })}
+                options={countryOptions}
+                error={errors.country}
+                value={selectedCountry}
+                {...register("country")}
+                onChange={(e: any) => {
+                  const value = e.target.value;
+                  setSelectedCountry(value);
+                  setSelectedState("");
+                  setValue("state", "");
+                }}
+              />
+              <SelectDropdown
+                label="State"
+                options={stateOptions}
+                error={errors.state}
+                value={selectedState}
+                {...register("state")}
+                onChange={(e: any) => {
+                  const value = e.target.value;
+                  setSelectedState(value);
+                }}
+              />
+              <SelectDropdown
+                label="City"
+                options={cityOptions}
+                error={errors.city}
+                {...register("city")}
               />
             </div>
-
-            {/* Description */}
-            <Textarea
-              label="Description"
-              placeholder="Write brief about what your company does"
-              error={errors.companyDescription}
-              {...register("companyDescription")}
-              isRequired={false}
-            />
 
             {/* Contact Information */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -294,24 +439,24 @@ const PostJob = () => {
                 label="Phone Number"
                 type="tel"
                 placeholder="Enter phone number"
-                error={errors.companyPhoneNumber}
-                {...register("companyPhoneNumber", {
+                error={errors.contactNumber}
+                {...register("contactNumber", {
                   required: "Phone number is required",
                 })}
               />
 
               <TextInput
-                label="Email"
+                label="Official Email"
                 type="email"
                 placeholder="Enter email address"
-                error={errors.companyEmail}
-                {...register("companyEmail", {
-                  required: "Email is required",
+                error={errors.officialEmail}
+                {...register("officialEmail", {
                   pattern: {
                     value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
                     message: "Invalid email address",
                   },
                 })}
+                isRequired={false}
               />
             </div>
 
@@ -320,13 +465,13 @@ const PostJob = () => {
               label="Website"
               type="url"
               placeholder="Enter website URL (e.g., https://example.com)"
-              error={errors.companyWebsite}
-              {...register("companyWebsite")}
+              error={errors.website}
+              {...register("website")}
               isRequired={false}
             />
 
             {/* Social Media Links */}
-            <div className="border border-neutral-50 rounded-lg p-4 mt-2">
+            <div className="mt-2">
               <h3 className="text-md font-semibold text-neutral-10 mb-3 font-Inter">
                 Social Media Links
               </h3>
@@ -339,7 +484,6 @@ const PostJob = () => {
                   {...register("facebook")}
                   isRequired={false}
                 />
-
                 <TextInput
                   label="Instagram"
                   type="url"
@@ -348,7 +492,6 @@ const PostJob = () => {
                   {...register("instagram")}
                   isRequired={false}
                 />
-
                 <TextInput
                   label="LinkedIn"
                   type="url"
@@ -360,310 +503,337 @@ const PostJob = () => {
               </div>
             </div>
           </div>
-        )}
+        );
 
-        {hiringType === "individual" && (
+      case 2:
+        return (
           <div className="space-y-4 mt-5">
-            {/* Full Name */}
-            <TextInput
-              label="Full Name"
-              placeholder="Enter full name"
-              error={errors.individualFullName}
-              {...register("individualFullName", {
-                required: "Full name is required",
-              })}
-            />
-
-            {/* Contact Information */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Job Title and Experience Level */}
+            <div className="grid grid-cols-2 gap-4">
               <TextInput
-                label="Phone Number"
-                type="tel"
-                placeholder="Enter phone number"
-                error={errors.individualPhoneNumber}
-                {...register("individualPhoneNumber", {
-                  required: "Phone number is required",
+                label="Job Title"
+                placeholder="Enter job title"
+                error={errors.jobTitle}
+                {...register("jobTitle", {
+                  required: "Job Title is required",
                 })}
               />
-
-              <TextInput
-                label="Email"
-                type="email"
-                placeholder="Enter email address"
-                error={errors.individualEmail}
-                {...register("individualEmail", {
-                  required: "Email is required",
-                  pattern: {
-                    value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                    message: "Invalid email address",
-                  },
+              <SelectDropdown
+                label="Experience Level"
+                options={experienceLevelOptions}
+                error={errors.experienceLevel}
+                {...register("experienceLevel", {
+                  required: "Experience level is required",
                 })}
               />
             </div>
 
-            {/* Address */}
-            <TextInput
-              label="Address"
-              placeholder="Enter address"
-              error={errors.individualAddress}
-              {...register("individualAddress", {
-                required: "Address is required",
-              })}
+            {/* Description */}
+            <Textarea
+              label="Job Description"
+              placeholder="Write brief about what you are looking for"
+              error={errors.jobDescription}
+              {...register("jobDescription")}
             />
 
-            {/* Identity Number */}
+            {/* Job Type and Work Mode */}
+            <div className="grid grid-cols-2 gap-4">
+              <SelectDropdown
+                label="Job Type"
+                options={jobTypeOptions}
+                error={errors.jobType}
+                {...register("jobType", { required: "Job type is required" })}
+              />
+              <SelectDropdown
+                label="Work Mode"
+                options={workModeOptions}
+                error={errors.mode}
+                {...register("mode", { required: "Work mode is required" })}
+              />
+            </div>
+
+            {/* Education Level */}
             <TextInput
-              label="Identity Number"
-              placeholder="Enter identity number (NID/Passport/Driving License)"
-              error={errors.individualIdentityNumber}
-              {...register("individualIdentityNumber")}
+              label="Education Level"
+              placeholder="e.g., Bachelor's, Master's, Any"
+              error={errors.educationLevel}
+              {...register("educationLevel")}
               isRequired={false}
             />
+
+            {/* Salary Type */}
+            <div className="grid grid-cols-4 gap-4">
+              <SelectDropdown
+                label="Salary Type"
+                options={salaryTypeOptions}
+                error={errors.paidType}
+                {...register("paidType")}
+              />
+              {paidType === "paid" && (
+                <>
+                  <TextInput
+                    label="Currency"
+                    placeholder="Currency e.g., USD, INR, BDT"
+                    error={errors.currency}
+                    {...register("currency", {
+                      required: "Currency is required",
+                    })}
+                  />
+                  <TextInput
+                    label="Minimum"
+                    placeholder="Minimum salary"
+                    error={errors.minimum}
+                    {...register("minimum", {
+                      required: "Minimum Salary is required",
+                    })}
+                  />
+                  <TextInput
+                    label="Maximum"
+                    placeholder="Maximum salary"
+                    error={errors.maximum}
+                    {...register("maximum", {
+                      required: "Maximum Salary is required",
+                    })}
+                  />
+                </>
+              )}
+            </div>
+
+          
+
+            {/* Responsibilities */}
+            <div>
+              <TextInput
+                label="Responsibilities"
+                name="responsibilities"
+                placeholder="Press enter to add new"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddTag(input);
+                    setInput("");
+                  }
+                }}
+                error={errors.responsibilities?.message as any}
+              />
+              <div className="flex flex-col gap-2 mt-2">
+                {responsibilities.map((tag: string, index: number) => (
+                  <div
+                    key={index}
+                    className="flex items-center text-neutral-5 px-2 py-1 w-fit"
+                  >
+                    <span>
+                      {index + 1}. {tag}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveTag(tag)}
+                      className="ml-1 text-red-500"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Required Skills */}
+            <div>
+              <TextInput
+                label="Required Skills"
+                name="requiredSkills"
+                placeholder="Press enter to add new"
+                value={skillInput}
+                onChange={(e) => setSkillInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddSkill(skillInput);
+                    setSkillInput("");
+                  }
+                }}
+                error={errors.requiredSkills?.message as any}
+              />
+              <div className="flex flex-wrap gap-2 mt-2">
+                {requiredSkills.map((tag: string, index: number) => (
+                  <div
+                    key={index}
+                    className="flex items-center gap-2 text-neutral-5 px-2 py-1 w-fit"
+                  >
+                    <span>
+                      {index + 1}. {tag}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveSkill(tag)}
+                      className="text-red-500"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Qualifications */}
+            <div>
+              <TextInput
+                label="Qualifications"
+                name="qualifications"
+                placeholder="Press enter to add new"
+                value={qualificationInput}
+                onChange={(e) => setQualificationInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddQualification(qualificationInput);
+                    setQualificationInput("");
+                  }
+                }}
+                error={errors.qualifications?.message as any}
+              />
+              <div className="flex flex-col gap-2 mt-2">
+                {qualifications.map((tag: string, index: number) => (
+                  <div
+                    key={index}
+                    className="flex items-center text-neutral-5 px-2 py-1 w-fit"
+                  >
+                    <span>
+                      {index + 1}. {tag}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveQualification(tag)}
+                      className="ml-1 text-red-500"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Deadline & Vacancy */}
+            <div className="grid grid-cols-2 gap-4">
+              <TextInput
+                type="date"
+                label="Application Deadline"
+                error={errors.applicationDeadline}
+                {...register("applicationDeadline", {
+                  required: "Application deadline is required",
+                })}
+              />
+              <TextInput
+                type="number"
+                label="Vacancy"
+                placeholder="Enter number of vacancies"
+                error={errors.vacancies}
+                {...register("vacancies", {
+                  required: "Vacancy is required",
+                  min: { value: 1, message: "Vacancy must be at least 1" },
+                })}
+              />
+            </div>
           </div>
-        )}
+        );
 
-        <div className="space-y-4 mt-5">
-          {/* Job Title and Experience Level */}
-          <div className="grid grid-cols-2 gap-4">
-            <TextInput
-              label="Job Title"
-              placeholder="Enter job title"
-              error={errors.title}
-              {...register("title", {
-                required: "Job Title is required",
-              })}
-            />
-            <SelectDropdown
-              label="Experience Level"
-              options={experienceLevelOptions}
-              error={errors.experienceLevel}
-              {...register("experienceLevel", {
-                required: "Experience level is required",
-              })}
-            />
-          </div>
+      default:
+        return null;
+    }
+  };
 
-          {/* Description */}
-          <Textarea
-            label="Description"
-            placeholder="Write brief about what you are looking for"
-            error={errors.description}
-            {...register("description")}
-            isRequired={false}
-          />
+  return (
+    <div className="max-w-175 mx-auto h-auto bg-white border border-primary-10/40 p-6 rounded-xl">
+       <button
+              onClick={() => navigate(-1)}
+              className="inline-flex items-center gap-1 text-sm font-medium text-neutral-20 hover:text-primary-10"
+              title="Go back"
+            >
+              <ArrowLeft size={18} />
+              Back
+            </button>
+      {isSingleJobDataLoading && <Loader />}
 
-          {/* Job Type and Work Mode */}
-          <div className="grid grid-cols-2 gap-4">
-            <SelectDropdown
-              label="Job Type"
-              options={jobTypeOptions}
-              error={errors.jobType}
-              {...register("jobType")}
-            />
-
-            <SelectDropdown
-              label="Work Mode"
-              options={workModeOptions}
-              error={errors.workMode}
-              {...register("workMode")}
-            />
-          </div>
-
-          {/* Salary Type */}
-          <div className="grid grid-cols-4 gap-4">
-            <SelectDropdown
-              label="Salary Type"
-              options={salaryTypeOptions}
-              error={errors.salaryType}
-              {...register("salaryType")}
-            />
-            {salaryType === "paid" && (
-              <>
-                <TextInput
-                  label="Currency"
-                  placeholder="Currency e.g., USD, INR, BDT"
-                  error={errors.currency}
-                  {...register("currency", {
-                    required: "Currency is required",
-                  })}
-                />
-                <TextInput
-                  label="Minimum"
-                  placeholder="Minimum salary"
-                  error={errors.minimum}
-                  {...register("minimum", {
-                    required: "Minimum Salary is required",
-                  })}
-                />
-                <TextInput
-                  label="Maximum"
-                  placeholder="Maximum salary"
-                  error={errors.maximum}
-                  {...register("maximum", {
-                    required: "Maximum Salary is required",
-                  })}
-                />
-              </>
+      {/* Progress Steps */}
+      <div className="flex items-center justify-center gap-5 mt-4 mb-6">
+        {steps.map((step, index) => (
+          <div key={step.number} className="flex items-center">
+            <div className="flex flex-col items-center">
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
+                  currentStep >= step.number
+                    ? "bg-primary-10 text-white"
+                    : "bg-neutral-30 text-neutral-60"
+                }`}
+              >
+                {step.number}
+              </div>
+              <span
+                className={`text-[10px] mt-1 font-medium ${
+                  currentStep >= step.number
+                    ? "text-primary-10"
+                    : "text-neutral-60"
+                }`}
+              >
+                {step.label}
+              </span>
+            </div>
+            {index < steps.length - 1 && (
+              <div
+                className={`w-15 h-0.5 mx-1 ${
+                  currentStep > step.number
+                    ? "bg-primary-10"
+                    : "bg-neutral-55"
+                }`}
+              />
             )}
           </div>
+        ))}
+      </div>
 
-          {/* Country, State, and City */}
-          <div className="grid grid-cols-3 gap-4">
-            <SelectDropdown
-              label="Country"
-              options={countryOptions}
-              error={errors.country}
-              {...register("country")}
-              value={selectedCountry}
-              onChange={(e: any) => {
-                const value = e.target.value;
-                console.log(value);
+      <form onSubmit={handleSubmit(onSubmit)}>
+        {renderStep()}
 
-                setSelectedCountry(value);
-                setSelectedState("");
-              }}
-            />
-
-            <SelectDropdown
-              label="State"
-              options={stateOptions}
-              error={errors.state}
-              value={selectedState}
-              {...register("state")}
-              onChange={(e: any) => {
-                const value = e.target.value;
-                setSelectedState(value);
-              }}
-            />
-
-            <SelectDropdown
-              label="City"
-              options={cityOptions}
-              error={errors.city}
-              {...register("city")}
-            />
-          </div>
-
-          {/* Responsibilities */}
-          <div>
-            <TextInput
-              label="Responsibilities"
-              name="responsibilities"
-              placeholder="Press enter to add new"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleAddTag(input);
-                  setInput("");
-                }
-              }}
-              error={errors.responsibilities?.message as any}
-            />
-
-            <div className="flex flex-col gap-2 mt-2">
-              {responsibilities.map((tag: string, index: number) => (
-                <div
-                  key={index}
-                  className="flex items-center text-neutral-5 px-2 py-1 w-fit"
-                >
-                  <span>
-                    {index + 1}. {tag}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveTag(tag)}
-                    className="ml-1 text-red-500"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Required Skills */}
-          <div>
-            <TextInput
-              label="Required Skills"
-              name="requiredSkills"
-              placeholder="Press enter to add new"
-              value={skillInput}
-              onChange={(e) => setSkillInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleAddSkill(skillInput);
-                  setSkillInput("");
-                }
-              }}
-              error={errors.requiredSkills?.message as any}
-            />
-
-            <div className="flex flex-col gap-2 mt-2">
-              {requiredSkills.map((tag: string, index: number) => (
-                <div
-                  key={index}
-                  className="flex items-center text-neutral-5 px-2 py-1 w-fit"
-                >
-                  <span>
-                    {index + 1}. {tag}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveSkill(tag)}
-                    className="ml-1 text-red-500"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Deadline and vacancy */}
-          <div className="grid grid-cols-2 gap-4">
-            <TextInput
-              type="date"
-              label="Application Deadline"
-              error={errors.applicationDeadline}
-              {...register("applicationDeadline", {
-                required: "Application deadline is required",
-              })}
-            />
-            <TextInput
-              type="number"
-              label="Vacancy"
-              placeholder="Enter number of vacancies"
-              error={errors.vacancy}
-              {...register("vacancy", {
-                required: "Vacancy is required",
-                min: { value: 1, message: "Vacancy must be at least 1" },
-              })}
-            />
-          </div>
-        </div>
-
-        {/* Submit Button */}
-        <div className="flex gap-3 justify-end mt-5">
+        {/* Navigation Buttons */}
+        <div className="flex items-center gap-3 md:gap-4 justify-end mt-6">
           <Button
-            label={"Cancel"}
             type="button"
+            label="Cancel"
             variant="secondary"
-            className="py-1.75 w-full md:w-fit"
-            onClick={() => {
-              navigate(-1);
-            }}
+            onClick={() => navigate(-1)}
+            className="w-[50%] sm:w-auto"
           />
-          <Button
-            type="submit"
-            label={"Submit"}
-            variant="primary"
-            className="py-1.75 w-full md:w-fit"
-            isLoading={isLoading || isUpdating}
-            isDisabled={isLoading || isUpdating}
-          />
+
+          {currentStep > 1 && (
+            <Button
+              type="button"
+              label="Previous"
+              variant="secondary"
+              onClick={handlePrevStep}
+              className="w-[50%] sm:w-auto"
+            />
+          )}
+
+          <div className="flex gap-3">
+            {currentStep === totalSteps ? (
+              <Button
+                type="submit"
+                label={isLoading || isUpdating ? "Submitting..." : "Submit"}
+                className="px-8 w-full sm:w-auto"
+                isDisabled={isLoading || isUpdating}
+                isLoading={isLoading || isUpdating}
+              />
+            ) : (
+             <Button
+  type="button"
+  label="Next"
+  className="px-8 w-full sm:w-auto"
+  onClick={handleNextStep}
+/>
+            )}
+          </div>
         </div>
       </form>
     </div>
