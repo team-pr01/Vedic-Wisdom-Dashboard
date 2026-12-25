@@ -5,7 +5,7 @@ const audioTracksApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getAllAudioTracks: builder.query({
       query: () => ({
-        url: `/audioTracks`,
+        url: `/audio-track`,
         method: "GET",
         credentials: "include",
       }),
@@ -14,7 +14,7 @@ const audioTracksApi = baseApi.injectEndpoints({
 
     getAllAudioTracksOfABook: builder.query({
       query: (id) => ({
-        url: `/audioTracks/book/${id}`,
+        url: `/audio-track/book/${id}`,
         method: "GET",
         credentials: "include",
       }),
@@ -24,7 +24,7 @@ const audioTracksApi = baseApi.injectEndpoints({
 
     getSingleAudioTrackById: builder.query({
       query: (id) => ({
-        url: `/audioTracks/${id}`,
+        url: `/audio-track/${id}`,
         method: "GET",
         credentials: "include",
       }),
@@ -33,7 +33,7 @@ const audioTracksApi = baseApi.injectEndpoints({
 
     addAudioTrack: builder.mutation<any, any>({
       query: (data) => ({
-        url: `/audioTracks/add`,
+        url: `/audio-track/add`,
         method: "POST",
         body: data,
         credentials: "include",
@@ -43,7 +43,7 @@ const audioTracksApi = baseApi.injectEndpoints({
 
     deleteAudioTrack: builder.mutation<any, any>({
       query: (id) => ({
-        url: `/audioTracks/delete/${id}`,
+        url: `/audio-track/delete/${id}`,
         method: "DELETE",
         credentials: "include",
       }),

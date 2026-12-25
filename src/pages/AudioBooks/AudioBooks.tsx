@@ -21,7 +21,7 @@ const AudioBooks = () => {
   const [keyword, setKeyword] = useState<string>("");
   const [isPremium, setIsPremium] = useState<string | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
-  const [isViewAudioTracksModalOpen, setIsViewAudioTracksModalOpen] =
+  const [isViewAudioTracksDrawerOpen, setIsViewAudioTracksDrawerOpen] =
     useState<boolean>(false);
   const [modalType, setModalType] = useState<string>("add");
   const [isAddAudioBookModalOpen, setIsAddAudioBookModalOpen] =
@@ -37,6 +37,8 @@ const AudioBooks = () => {
   });
   const { data: audioTracks, isLoading: isAudioTracksLoading } =
     useGetAllAudioTracksOfABookQuery(audioBookId);
+
+  const audioBooks = data?.data?.audioBooks || [];
 
   const [deleteAudioBook] = useDeleteAudioBookMutation();
 
@@ -56,12 +58,9 @@ const AudioBooks = () => {
     { key: "sl", label: "SL" },
     { key: "image", label: "Image" },
     { key: "name", label: "Name" },
-    { key: "description", label: "Description" },
     { key: "isPremium", label: "Premium" },
     { key: "tracks", label: "Tracks" },
   ];
-
-  const audioBooks = data?.data?.data || [];
 
   const audioBookTableData = audioBooks?.map(
     (book: TAudioBook, index: number) => ({
@@ -80,12 +79,6 @@ const AudioBooks = () => {
 
       name: <p className="font-medium">{book.name}</p>,
 
-      description: (
-        <p className="max-w-[350px] truncate text-sm text-gray-600">
-          {book.description}
-        </p>
-      ),
-
       isPremium: (
         <span
           className={`px-3 py-1 rounded-full text-xs font-medium ${
@@ -103,7 +96,7 @@ const AudioBooks = () => {
           className="flex items-center gap-1 text-sm text-primary hover:underline cursor-pointer"
           onClick={() => {
             setAudioBookId(book?._id);
-            setIsViewAudioTracksModalOpen(true);
+            setIsViewAudioTracksDrawerOpen(true);
           }}
         >
           <Music className="size-4" />
@@ -140,7 +133,7 @@ const AudioBooks = () => {
       </select>
 
       <Button
-        label="Add New Book"
+        label="Add Audio Book"
         onClick={() => {
           setModalType("add");
           setIsAddAudioBookModalOpen(true);
@@ -157,7 +150,7 @@ const AudioBooks = () => {
   return (
     <div>
       <Table<any>
-        title={`Audio Books (${audioBooks?.length || 0})`}
+        title={`Audio Books (${data?.data?.meta?.filteredTotal || 0})`}
         description="Manage all audiobooks available in the platform."
         theads={audioBookTheads}
         data={audioBookTableData}
@@ -195,15 +188,13 @@ const AudioBooks = () => {
         </div>
       )}
 
-      {isViewAudioTracksModalOpen && (
         <ViewAudioTracks
-          isViewAudioTracksModalOpen={isViewAudioTracksModalOpen}
-          setIsViewAudioTracksModalOpen={setIsViewAudioTracksModalOpen}
+          isViewAudioTracksDrawerOpen={isViewAudioTracksDrawerOpen}
+          setIsViewAudioTracksDrawerOpen={setIsViewAudioTracksDrawerOpen}
           isLoading={isAudioTracksLoading}
           data={audioTracks?.data?.tracks || []}
           audioBookId={audioBookId as string}
         />
-      )}
 
       {isAddAudioBookModalOpen && (
         <AddOrUpdateAudioBook

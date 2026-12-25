@@ -5,6 +5,7 @@ import type { TAudioTrack } from "../../../types/audioTrack.types";
 import { useDeleteAudioTrackMutation } from "../../../redux/Features/AudioTracks/audioTracksApi";
 import toast from "react-hot-toast";
 import { useRef, useState, useEffect } from "react";
+import DeleteConfirmationModal from "../../Reusable/DeleteConfirmationModal/DeleteConfirmationModal";
 
 type TAudioTrackCardProps = {
   track: TAudioTrack;
@@ -14,19 +15,21 @@ type TAudioTrackCardProps = {
   currentlyPlayingId?: string | null;
 };
 
-const AudioTrackCard = ({ 
-  track, 
+const AudioTrackCard = ({
+  track,
   onPlay,
   onPause,
   isGloballyPlaying = false,
-  currentlyPlayingId = null 
+  currentlyPlayingId = null,
 }: TAudioTrackCardProps) => {
   const { _id, title, duration, url } = track;
+  const [showDeleteConfirmationModal, setShowDeleteConfirmationModal] =
+    useState<boolean>(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
 
-  const [deleteAudioTrack, {isLoading}] = useDeleteAudioTrackMutation();
+  const [deleteAudioTrack, { isLoading }] = useDeleteAudioTrackMutation();
 
   // Check if this track is the one currently playing globally
   const isThisTrackPlaying = currentlyPlayingId === _id && isGloballyPlaying;
@@ -42,9 +45,9 @@ const AudioTrackCard = ({
     if (!audioRef.current) {
       // Create audio element if it doesn't exist
       audioRef.current = new Audio(url);
-      
+
       // Add ended event listener
-      audioRef.current.addEventListener('ended', () => {
+      audioRef.current.addEventListener("ended", () => {
         setIsPlaying(false);
         if (onPause) onPause();
       });
@@ -54,7 +57,7 @@ const AudioTrackCard = ({
       // Pause current audio
       audioRef.current.pause();
       setIsPlaying(false);
-      
+
       // Notify parent to clear global playing state
       if (onPause) {
         onPause();
@@ -78,12 +81,12 @@ const AudioTrackCard = ({
       audioRef.current.pause();
       audioRef.current = null;
     }
-    
+
     // Notify parent to clear global playing state if this track was playing
     if (isThisTrackPlaying && onPause) {
       onPause();
     }
-    
+
     try {
       await toast.promise(deleteAudioTrack(_id).unwrap(), {
         loading: "Loading...",
@@ -106,6 +109,7 @@ const AudioTrackCard = ({
   }, []);
 
   return (
+    <>
     <div
       className={twMerge(
         "group relative bg-white rounded-lg border border-neutral-50 hover:border-primary-10/30 hover:shadow-lg transition-all duration-300 overflow-hidden p-3",
@@ -150,14 +154,23 @@ const AudioTrackCard = ({
 
         {/* Delete Button */}
         <button
-          onClick={handleDeleteAudioTrack}
+          onClick={() => setShowDeleteConfirmationModal(true)}
           disabled={isLoading}
           className="text-red-500 hover:text-red-600 transition-colors disabled:opacity-50"
         >
           <Trash2 size={18} />
         </button>
       </div>
+
+      
     </div>
+    {showDeleteConfirmationModal && (
+        <DeleteConfirmationModal
+          onClose={() => setShowDeleteConfirmationModal(false)}
+          onConfirm={handleDeleteAudioTrack}
+        />
+      )}
+    </>
   );
 };
 

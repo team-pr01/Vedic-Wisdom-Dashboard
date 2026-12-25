@@ -23,7 +23,7 @@ const audioBooksApi = baseApi.injectEndpoints({
         if (isPremium) params.append("isPremium", isPremium);
 
         return {
-          url: `/audioBook?${params.toString()}`,
+          url: `/audio-book/all?${params.toString()}`,
           method: "GET",
           credentials: "include",
         };
@@ -33,7 +33,7 @@ const audioBooksApi = baseApi.injectEndpoints({
 
     getSingleAudioBookById: builder.query({
       query: (id) => ({
-        url: `/audioBook/${id}`,
+        url: `/audio-book/${id}`,
         method: "GET",
         credentials: "include",
       }),
@@ -42,7 +42,7 @@ const audioBooksApi = baseApi.injectEndpoints({
 
     addAudioBook: builder.mutation<any, any>({
       query: (data) => ({
-        url: `/audioBook/add`,
+        url: `/audio-book/add`,
         method: "POST",
         body: data,
         credentials: "include",
@@ -52,7 +52,7 @@ const audioBooksApi = baseApi.injectEndpoints({
 
     updateAudioBook: builder.mutation<any, any>({
       query: ({ id, data }) => ({
-        url: `/audioBook/update/${id}`,
+        url: `/audio-book/update/${id}`,
         method: "PATCH",
         body: data,
         credentials: "include",
@@ -62,7 +62,7 @@ const audioBooksApi = baseApi.injectEndpoints({
 
     deleteAudioBook: builder.mutation<any, any>({
       query: (id) => ({
-        url: `/audioBook/delete/${id}`,
+        url: `/audio-book/delete/${id}`,
         method: "DELETE",
         credentials: "include",
       }),

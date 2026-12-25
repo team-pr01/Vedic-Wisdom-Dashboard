@@ -101,6 +101,7 @@ const AddOrUpdateAudioBook: React.FC<TAddOrUpdateAudioBookProps> = ({
       isModalOpen={isAddAudioBookModalOpen}
       setIsModalOpen={setIsAddAudioBookModalOpen}
       heading={`${modalType === "add" ? "Add" : "Update"} Audio Book`}
+      width = "w-[90%] sm:w-[60%] lg:w-[50%] xl:w-[40%]"
     >
       <div className="relative">
         {isLoading ||
@@ -145,7 +146,7 @@ const AddOrUpdateAudioBook: React.FC<TAddOrUpdateAudioBookProps> = ({
             <FileUploadInput
               label="Cover Image"
               placeholder="Upload book cover image"
-              helpText="Recommended size: 300x300px"
+              helpText="Ratio must be 1:1"
               accept="image/*"
               maxSize={5}
               error={errors.file}
