@@ -50,7 +50,7 @@ const IconButtonWithToolTip = ({
       {showTooltip && tooltip && (
         <>
           <div
-            className={`absolute z-50 px-2 py-1 text-xs font-medium text-neutral-10 bg-gray-300 rounded-md whitespace-nowrap ${getTooltipPosition()}`}
+            className={`absolute z-50 px-2 py-1 text-xs font-medium text-neutral-10 bg-white border border-neutral-50 shadow rounded-md whitespace-nowrap ${getTooltipPosition()}`}
           >
             {tooltip}
           </div>

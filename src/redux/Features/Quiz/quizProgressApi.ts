@@ -43,6 +43,19 @@ const quizProgressApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["quiz"],
         }),
+
+        approvePaymentTransaction: builder.mutation<
+            any,
+            any
+        >({
+            query: ({ progressId, data }) => ({
+                url: `/quiz-progress/${progressId}/approve-payment-transaction`,
+                method: "PATCH",
+                body: data,
+                credentials: "include",
+            }),
+            invalidatesTags: ["quiz"],
+        }),
     }),
 });
 
@@ -51,4 +64,5 @@ export const {
     useSaveLeaderboardDraftMutation,
     usePublishLeaderboardMutation,
     useRemoveWinnerFromLeaderboardMutation,
+    useApprovePaymentTransactionMutation,
 } = quizProgressApi;
