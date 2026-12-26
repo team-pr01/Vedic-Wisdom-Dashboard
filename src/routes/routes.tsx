@@ -9,7 +9,6 @@ import VerifyOtp from "../pages/Auth/VerifyOtp/VerifyOtp";
 import Users from "../pages/Users/Users";
 import AudioBooks from "../pages/AudioBooks/AudioBooks";
 import Temple from "../pages/Temple/Temple";
-import TempleDetails from "../pages/Temple/TempleDetails/TempleDetails";
 import Food from "../pages/Food/Food";
 import Course from "../pages/Course/Course";
 import Video from "../pages/Video/Video";
@@ -34,6 +33,9 @@ import DataCenter from "../pages/DataCenter/DataCenter";
 import Projects from "../pages/Projects/Projects";
 import Products from "../pages/Shop/Products";
 import Vendors from "../pages/Shop/Vendors";
+import Levels from "../pages/Quiz/Levels";
+import AddOrEditLevel from "../pages/Quiz/AddOrEditLevel";
+import Leaderboard from "../pages/Quiz/Leaderboard";
 
 export const router = createBrowserRouter([
   {
@@ -83,10 +85,6 @@ export const router = createBrowserRouter([
       {
         path: "temple",
         element: <Temple />,
-      },
-      {
-        path: "temple/:id",
-        element: <TempleDetails />,
       },
       {
         path: "food",
@@ -176,6 +174,22 @@ export const router = createBrowserRouter([
       {
         path: "quiz",
         element: <Quiz />,
+      },
+      {
+        path: "quiz/levels/:quizId",
+        element: <Levels />,
+      },
+      {
+        path: "quiz/level/add/:quizId",
+        element: <AddOrEditLevel />,
+      },
+      {
+        path: "quiz/level/update/:quizId",
+        element: <AddOrEditLevel />,
+      },
+      {
+        path: "quiz/leaderboard/:quizId",
+        element: <Leaderboard />,
       },
       {
         path: "chat",

@@ -26,6 +26,7 @@ const MediaEventsStep = () => {
           placeholder="Upload temple images"
           accept="image/*"
           multiple
+          helpText="Ratio must be 16:9"
           maxFiles={10}
           maxSize={5}
           {...register("media.files")}
@@ -55,11 +56,6 @@ const MediaEventsStep = () => {
                   placeholder="Enter video URL (YouTube, Facebook, etc.)"
                   className="w-full px-4 py-3 border border-neutral-50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-10 focus:border-transparent font-Roboto"
                   {...register(`media.videoUrls.${index}`, {
-                    pattern: {
-                      value:
-                        /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/,
-                      message: "Please enter a valid URL",
-                    },
                   })}
                 />
               </div>
@@ -84,7 +80,7 @@ const MediaEventsStep = () => {
         </div>
 
         <p className="text-xs text-neutral-45 mt-3">
-          Supported: YouTube, Facebook
+          Note: Only YouTube videos are supported.
         </p>
       </div>
     </div>

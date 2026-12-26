@@ -2,9 +2,9 @@
 // AddTemple.tsx
 import { useForm, FormProvider } from "react-hook-form";
 import { useState, useEffect } from "react";
-import type { TTemple } from "../../../types/temple.types";
 import {
   useAddTempleMutation,
+  useGetSingleTempleByIdQuery,
   useUpdateTempleMutation,
 } from "../../../redux/Features/Temple/templeApi";
 import Modal from "../../Reusable/Modal/Modal";
@@ -23,23 +23,27 @@ const steps = [
   { id: 3, title: "Other Info" },
   { id: 4, title: "Social Media" },
   { id: 5, title: "Media & Events" },
-  { id: 6, title: "Review" },
 ];
 
 interface AddTempleProps {
   isAddOrUpdateTempleModalOpen: boolean;
   setIsAddOrUpdateTempleModalOpen: any;
-  templeData?: TTemple;
+  templeId?: string;
   modalType?: string;
 }
 
 const AddTemple = ({
   isAddOrUpdateTempleModalOpen,
   setIsAddOrUpdateTempleModalOpen,
-  templeData,
+  templeId,
   modalType = "add",
 }: AddTempleProps) => {
-  const [currentStep, setCurrentStep] = useState(1);
+  const { data } = useGetSingleTempleByIdQuery(templeId, {
+    skip: modalType === "add" || !templeId,
+  });
+  const templeData = data?.data || {};
+
+  const [currentStep, setCurrentStep] = useState<number>(1);
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
 
   const [addTemple, { isLoading: isAdding }] = useAddTempleMutation();
@@ -69,6 +73,7 @@ const AddTemple = ({
       category: "",
     },
     mode: "onChange",
+    shouldUnregister: false, 
   });
 
   const { handleSubmit, trigger, reset } = methods;
@@ -89,8 +94,11 @@ const AddTemple = ({
           : {},
         socialMedia: templeData.socialMedia || {},
         events: templeData.event || [],
+        media: {
+          files: [],
+          videoUrls: templeData.media?.videoUrls || templeData.videoUrls || [],
+        },
         category: templeData.category,
-        status: templeData.status || "draft",
       });
     }
   }, [templeData, modalType, reset]);
@@ -104,6 +112,7 @@ const AddTemple = ({
           "basicInfo.templeName",
           "basicInfo.mainDeity",
           "basicInfo.description",
+          "category",
         ];
         break;
       case 2:
@@ -114,22 +123,11 @@ const AddTemple = ({
           "location.country",
         ];
         break;
-      case 3:
+      default:
         fieldsToValidate = [];
-        break;
-      case 4:
-        fieldsToValidate = [];
-        break;
-      case 5:
-        fieldsToValidate = [];
-        break;
-      case 6:
-        fieldsToValidate = ["category"];
-        break;
     }
 
-    const isValid = await trigger(fieldsToValidate as any);
-    return isValid;
+    return await trigger(fieldsToValidate as any);
   };
 
   const handleNext = async () => {
@@ -147,42 +145,82 @@ const AddTemple = ({
   };
 
   const onSubmit = async (data: any) => {
+    if (currentStep !== 5) return;
+
     try {
       const formData = new FormData();
 
-      // Append all data
-      Object.keys(data).forEach((key) => {
-        if (key === "media") {
-          if (data.media.files?.length) {
-            Array.from(data.media.files).forEach((file: any) => {
-              formData.append("files", file);
-            });
-          }
-          if (data.media.videoUrls?.length) {
-            Array.from(data.media.videoUrls).forEach((file: any) => {
-              formData.append("media[videoUrls]", file);
-            });
-          }
-        } else if (key === "events") {
-          formData.append("events", JSON.stringify(data.events));
-        } else {
-          formData.append(key, JSON.stringify(data[key]));
+      // Matches the exact flat payload structure of the standalone AddTemple page
+      const flattenedData: any = {
+        templeName: data.basicInfo?.templeName || "",
+        mainDeity: data.basicInfo?.mainDeity || "",
+        description: data.basicInfo?.description || "",
+        category: data.category || "",
+
+        address: data.location?.address || "",
+        city: data.location?.city || "",
+        state: data.location?.state || "",
+        country: data.location?.country || "",
+        googleMapUrl: data.location?.googleMapUrl || "",
+
+        facebook: data.socialMedia?.facebook || "",
+        youtube: data.socialMedia?.youtube || "",
+        instagram: data.socialMedia?.instagram || "",
+        linkedin: data.socialMedia?.linkedin || "",
+
+        establishedYear: data.otherInfo?.establishedYear || null,
+        visitingHours: data.otherInfo?.visitingHours || "",
+        phoneNumber: data.otherInfo?.phoneNumber || "",
+        email: data.otherInfo?.email || "",
+        website: data.otherInfo?.website || "",
+
+        videoUrls: JSON.stringify(data.media?.videoUrls || []),
+      };
+
+      Object.keys(flattenedData).forEach((key) => {
+        if (flattenedData[key] !== null && flattenedData[key] !== "") {
+          formData.append(key, String(flattenedData[key]));
         }
       });
 
-      if (modalType === "add") {
-        await addTemple(formData).unwrap();
-      } else {
-        await updateTemple({ id: templeData?._id, data: formData }).unwrap();
+      // Append image files
+      const files = data.media?.files;
+      if (files && files.length > 0) {
+        Array.from(files).forEach((file: any) => {
+          formData.append("files", file);
+        });
       }
 
-      setIsAddOrUpdateTempleModalOpen();
-      reset();
-      setCurrentStep(1);
-      setCompletedSteps([]);
+      let response;
+      if (modalType === "add") {
+        response = await addTemple(formData).unwrap();
+      } else {
+        response = await updateTemple({
+          id: templeId || templeData?._id,
+          data: formData,
+        }).unwrap();
+      }
+
+      if (response?.success) {
+        setIsAddOrUpdateTempleModalOpen(false);
+        reset();
+        setCurrentStep(1);
+        setCompletedSteps([]);
+      }
     } catch (error) {
       console.error("Error submitting form:", error);
     }
+  };
+
+  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    // Never submit before reaching Step 5
+    if (currentStep !== 5) {
+      return;
+    }
+
+    await handleSubmit(onSubmit)();
   };
 
   const renderStep = () => {
@@ -197,8 +235,6 @@ const AddTemple = ({
         return <SocialMediaStep />;
       case 5:
         return <MediaEventsStep />;
-      // case 6:
-      //   return <CategoryStatusStep />;
       default:
         return null;
     }
@@ -209,13 +245,16 @@ const AddTemple = ({
       isModalOpen={isAddOrUpdateTempleModalOpen}
       setIsModalOpen={setIsAddOrUpdateTempleModalOpen}
       heading={`${modalType === "add" ? "Add" : "Edit"} Temple`}
+      width="w-[90%] sm:w-[60%] lg:w-[50%]"
     >
       <div className="relative">
         {(isAdding || isUpdating) && (
           <div className="absolute inset-0 flex items-center justify-center backdrop-blur-sm bg-white/30 z-50">
             <Loader
               size="lg"
-              text={modalType === "add" ? "Adding temple..." : "Updating temple..."}
+              text={
+                modalType === "add" ? "Adding temple..." : "Updating temple..."
+              }
             />
           </div>
         )}
@@ -232,7 +271,7 @@ const AddTemple = ({
         />
 
         <FormProvider {...methods}>
-          <form onSubmit={handleSubmit(onSubmit)} className="mt-6">
+          <form onSubmit={handleFormSubmit} noValidate className="mt-6">
             <div className="min-h-[400px] max-h-[500px] overflow-y-auto px-1">
               {renderStep()}
             </div>
@@ -255,21 +294,23 @@ const AddTemple = ({
                   onClick={() => setIsAddOrUpdateTempleModalOpen(false)}
                 />
 
-                {currentStep === steps.length ? (
+                {currentStep === 5 ? (
                   <Button
                     label={modalType === "add" ? "Add Temple" : "Update Temple"}
                     type="submit"
                     variant="primary"
                     isLoading={isAdding || isUpdating}
+                    isDisabled={isAdding || isUpdating}
                   />
                 ) : (
-                  <Button
-                    label="Next"
+                  <button
                     type="button"
-                    variant="primary"
                     onClick={handleNext}
-                    className="flex items-center gap-2"
-                  />
+                    disabled={isAdding || isUpdating}
+                    className="relative flex justify-center py-3 px-4 text-sm font-medium rounded-lg transition-all duration-200 font-Inter focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed text-white bg-gradient-primary hover:opacity-90 focus:ring-primary-10 border border-transparent"
+                  >
+                    Next
+                  </button>
                 )}
               </div>
             </div>

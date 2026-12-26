@@ -6,12 +6,13 @@ import {
 } from "../../redux/Features/Temple/templeApi";
 import toast from "react-hot-toast";
 import type { TTemple } from "../../types/temple.types";
-import { Calendar, Landmark, Pencil, Trash2 } from "lucide-react";
+import { Landmark, Pencil, Trash2 } from "lucide-react";
 import Button from "../../components/Reusable/Button/Button";
 import Table from "../../components/Reusable/Table/Table";
 import AddOrUpdateTemple from "../../components/TemplePage/AddTempleForm/AddTemple";
-import { Link } from "react-router-dom";
-import AddEvent from "../../components/TemplePage/AddEvent";
+// import AddEvent from "../../components/TemplePage/AddEvent";
+import { frontendWebsiteUrl } from "../../constants/frontendWebsiteUrl";
+import DeleteConfirmationModal from "../../components/Reusable/DeleteConfirmationModal/DeleteConfirmationModal";
 
 const Temple = () => {
   const [page, setPage] = useState<number>(1);
@@ -22,7 +23,9 @@ const Temple = () => {
   const [modalType, setModalType] = useState<string>("add");
   const [isAddOrUpdateTempleModalOpen, setIsAddOrUpdateTempleModalOpen] =
     useState<boolean>(false);
-  const [isAddEventModalOpen, setIsAddEventModalOpen] =
+  // const [isAddEventModalOpen, setIsAddEventModalOpen] =
+  //   useState<boolean>(false);
+  const [showDeleteConfirmationModal, setShowDeleteConfirmationModal] =
     useState<boolean>(false);
   const [templeId, setTempleId] = useState<string | null>(null);
   const { data, isLoading, isFetching } = useGetAllTemplesQuery({
@@ -34,13 +37,14 @@ const Temple = () => {
 
   const [deleteTemple] = useDeleteTempleMutation();
 
-  const handleDeleteTemple = async (id: string) => {
+  const handleDeleteTemple = async () => {
     try {
-      await toast.promise(deleteTemple(id).unwrap(), {
+      await toast.promise(deleteTemple(templeId).unwrap(), {
         loading: "Loading...",
         success: "Temple deleted successfully!",
         error: "Failed to delete temple. Please try again.",
       });
+      setTempleId(null);
     } catch (err) {
       console.error("Error deleting temple:", err);
     }
@@ -55,8 +59,7 @@ const Temple = () => {
     { key: "category", label: "Category" },
     { key: "status", label: "Status" },
     { key: "details", label: "Details" },
-    { key: "event", label: "Add Event" },
-
+    // { key: "event", label: "Add Event" },
   ];
 
   const audioBooks = data?.data?.temples || [];
@@ -104,7 +107,7 @@ const Temple = () => {
     ),
 
     description: (
-      <p className="max-w-[350px] truncate text-sm text-gray-600">
+      <p className="max-w-87.5 truncate text-sm text-gray-600">
         {temple?.basicInfo?.description}
       </p>
     ),
@@ -128,27 +131,28 @@ const Temple = () => {
     ),
 
     details: (
-      <Link
-        to={`/dashboard/temple/${temple?._id}`}
+      <a
+        href={`${frontendWebsiteUrl}/dashboard/sanatan-sthal/${temple?._id}`}
+        target="_blank"
         className="flex items-center gap-1 text-sm text-primary hover:underline cursor-pointer"
       >
         <Landmark className="size-4" />
         View
-      </Link>
+      </a>
     ),
 
-    event: (
-      <button
-        onClick={() => {
-          setTempleId(temple?._id);
-          setIsAddEventModalOpen(true);
-        }}
-        className="flex items-center gap-1 text-sm text-primary hover:underline cursor-pointer"
-      >
-        <Calendar className="size-4" />
-        Add Event
-      </button>
-    ),
+    // event: (
+    //   <button
+    //     onClick={() => {
+    //       setTempleId(temple?._id);
+    //       setIsAddEventModalOpen(true);
+    //     }}
+    //     className="flex items-center gap-1 text-sm text-primary hover:underline cursor-pointer"
+    //   >
+    //     <Calendar className="size-4" />
+    //     Add Event
+    //   </button>
+    // ),
   }));
 
   const templeActions: any[] = [
@@ -165,7 +169,8 @@ const Temple = () => {
       label: "Delete",
       icon: <Trash2 className="inline mr-2 size-4" />,
       onClick: (row: any) => {
-        handleDeleteTemple(row._id);
+        setTempleId(row?._id);
+        setShowDeleteConfirmationModal(true)
       },
     },
   ];
@@ -218,8 +223,8 @@ const Temple = () => {
   return (
     <div>
       <Table<any>
-        title={`Audio Books (${audioBooks?.length || 0})`}
-        description="Manage all audiobooks available in the platform."
+        title={`Temple (${audioBooks?.length || 0})`}
+        description="Manage all temples."
         theads={templeTheads}
         data={templeTableData}
         totalPages={data?.data?.meta?.totalPages || 1}
@@ -238,14 +243,22 @@ const Temple = () => {
           isAddOrUpdateTempleModalOpen={isAddOrUpdateTempleModalOpen}
           setIsAddOrUpdateTempleModalOpen={setIsAddOrUpdateTempleModalOpen}
           modalType={modalType}
+          templeId={templeId as string}
         />
       )}
 
-      {isAddEventModalOpen && (
+      {/* {isAddEventModalOpen && (
         <AddEvent
           isAddEventModalOpen={isAddEventModalOpen}
           setIsAddEventModalOpen={setIsAddEventModalOpen}
           templeId={templeId as string}
+        />
+      )} */}
+
+      {showDeleteConfirmationModal && (
+        <DeleteConfirmationModal
+          onClose={() => setShowDeleteConfirmationModal(false)}
+          onConfirm={handleDeleteTemple}
         />
       )}
     </div>

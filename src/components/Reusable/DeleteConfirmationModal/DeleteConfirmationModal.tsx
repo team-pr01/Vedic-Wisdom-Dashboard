@@ -6,23 +6,27 @@ import Button from "../Button/Button";
 
 type Props = {
   onClose: () => void;
-  onConfirm: any;
+  onConfirm: () => Promise<void> | void;
   itemType?: string;
+  isLoading?: boolean;
 };
 
 const DeleteConfirmationModal: React.FC<Props> = ({
   onClose,
   onConfirm,
   itemType = "item",
+  isLoading = false,
 }) => {
   const [inputText, setInputText] = useState("");
   const [isVisible, setIsVisible] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const requiredText =
     "I understand that deleting this item is permanent and cannot be undone.";
 
   const isMatch = inputText === requiredText;
+  const busy = isLoading || isProcessing;
 
   useEffect(() => {
     requestAnimationFrame(() => setIsVisible(true));
@@ -32,7 +36,7 @@ const DeleteConfirmationModal: React.FC<Props> = ({
     }, 100);
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !busy) onClose();
     };
     document.addEventListener("keydown", handleKeyDown);
 
@@ -44,16 +48,25 @@ const DeleteConfirmationModal: React.FC<Props> = ({
       document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = originalOverflow;
     };
-  }, [onClose]);
+  }, [onClose, busy]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInputText(e.target.value);
   };
 
-  const handleConfirm = () => {
-    if (!isMatch) return;
-    onConfirm();
-    onClose();
+  const handleConfirm = async () => {
+    if (!isMatch || busy) return;
+
+    try {
+      setIsProcessing(true);
+      await onConfirm(); // wait for API to finish
+      onClose(); // close after completion
+    } catch (error) {
+      console.error("Delete failed:", error);
+      // Keep modal open on error so user can retry or cancel
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   return createPortal(
@@ -67,7 +80,7 @@ const DeleteConfirmationModal: React.FC<Props> = ({
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-        onClick={onClose}
+        onClick={() => !busy && onClose()}
       />
 
       {/* Modal */}
@@ -78,8 +91,9 @@ const DeleteConfirmationModal: React.FC<Props> = ({
       >
         {/* Close Button */}
         <button
-          onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 hover:bg-neutral-100 rounded-lg transition-colors"
+          onClick={() => !busy && onClose()}
+          disabled={busy}
+          className="absolute top-4 right-4 p-1.5 hover:bg-neutral-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           aria-label="Close modal"
         >
           <X className="h-4 w-4 text-neutral-400" />
@@ -108,15 +122,14 @@ const DeleteConfirmationModal: React.FC<Props> = ({
             ref={inputRef}
             value={inputText}
             onChange={handleInputChange}
-            // onCopy={(e) => e.preventDefault()}
-            // onPaste={(e) => e.preventDefault()}
+            disabled={busy}
             className={`w-full px-3.5 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 transition-all font-Roboto ${
               inputText && !isMatch
                 ? "border-red-300 focus:ring-red-200 bg-red-50/30"
                 : isMatch
                   ? "border-green-300 focus:ring-green-200 bg-green-50/30"
                   : "border-neutral-200 focus:ring-neutral-200 focus:border-neutral-300"
-            }`}
+            } disabled:opacity-60`}
             placeholder="Type the confirmation text..."
             autoComplete="off"
             spellCheck={false}
@@ -139,22 +152,25 @@ const DeleteConfirmationModal: React.FC<Props> = ({
             variant="secondary"
             onClick={onClose}
             className="flex-1"
+            isDisabled={busy}
           />
           <Button
-            label="Delete"
+            label={busy ? "Deleting..." : "Delete"}
             variant="danger"
             onClick={handleConfirm}
-            disabled={!isMatch}
+            disabled={!isMatch || busy}
             className={`flex-1 ${
-              !isMatch
+              !isMatch || busy
                 ? "opacity-40 cursor-not-allowed"
                 : "hover:shadow-lg hover:shadow-red-500/20"
             }`}
+            isLoading={busy}
+            isDisabled={!isMatch || busy}
           />
         </div>
       </div>
     </div>,
-    document.body,
+    document.body
   );
 };
 

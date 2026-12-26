@@ -31,6 +31,7 @@ const OtherInfoStep = () => {
               label="Phone Number"
               placeholder="Enter contact number"
               {...register("otherInfo.phoneNumber")}
+              isRequired={false}
             />
 
             <TextInput

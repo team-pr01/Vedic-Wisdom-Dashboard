@@ -53,7 +53,7 @@ const templeApi = baseApi.injectEndpoints({
     updateTemple: builder.mutation<any, any>({
       query: ({ id, data }) => ({
         url: `/temple/update/${id}`,
-        method: "PATCH",
+        method: "PUT",
         body: data,
         credentials: "include",
       }),
@@ -82,7 +82,7 @@ const templeApi = baseApi.injectEndpoints({
     updateEvent: builder.mutation<any, any>({
       query: ({templeId, eventId, data}) => ({
         url: `/temple/update-event/${templeId}/event/${eventId}`,
-        method: "PATCH",
+        method: "PUT",
         body: data,
         credentials: "include",
       }),
